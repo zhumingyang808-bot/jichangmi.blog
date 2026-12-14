@@ -1,0 +1,149 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import BrandMark from '../components/BrandMark.astro';
+import { BRANDS } from '../data/brands';
+
+const itemListSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: '2026 机场迷编辑推荐排行榜',
+  numberOfItems: BRANDS.length,
+  itemListElement: BRANDS.map((b) => ({
+    '@type': 'ListItem',
+    position: b.rank,
+    name: b.name,
+    url: `https://jichangmi.blog/brands/${b.id}/`,
+  })),
+};
+---
+
+<BaseLayout
+  title="2026 机场排行榜：30 家品牌价格与服务数据库 - 机场迷"
+  description="完整收录 30 家机场的月付起步价、年付/一次性方案、线路特点、设备限制与优惠码，支持快速筛选与 2–4 家横向对比。"
+  activeNav="tuijian"
+  jsonLd={itemListSchema}
+>
+  <section class="page-hero">
+    <div class="container">
+      <p class="breadcrumb"><a href="/">首页</a> / 机场推荐</p>
+      <h1>2026 机场推荐排行榜（30 家服务数据库）</h1>
+      <p class="lead">
+        前六名按已确认编辑顺序排列，第 7–30 名按首次锁定顺序固定展示。支持按名称搜索、周期过滤与多选对比（<a href="/methodology/" class="text-link">查看口径说明</a>）。
+      </p>
+    </div>
+  </section>
+
+  <section class="container" style="padding-top:28px;">
+    <div class="filter-toolbar">
+      <input type="text" id="rank-search" placeholder="输入品牌名称或优惠码筛选…" aria-label="搜索品牌名称" />
+      <select id="rank-cycle" aria-label="筛选付款周期">
+        <option value="all">全部付款周期</option>
+        <option value="monthly">含月付方案</option>
+        <option value="annual">含年付方案</option>
+        <option value="onetime">含一次性不限时</option>
+      </select>
+      <button type="button" class="btn-outline" id="rank-clear">清除条件</button>
+    </div>
+
+    <div class="db-table-wrap">
+      <table class="rank-db-table" id="rank-table">
+        <thead>
+          <tr>
+            <th>排名</th>
+            <th>品牌</th>
+            <th>入门套餐</th>
+            <th>起步价格</th>
+            <th>流量</th>
+            <th>线路类型</th>
+            <th>优惠码</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {BRANDS.map((brand) => {
+            const p = brand.plans[0];
+            const price = p.discountedPriceCny ?? p.priceCny;
+            const cycles = [...new Set(brand.plans.map((pl) => pl.cycle))].join(',');
+            return (
+              <tr data-name={`${brand.name} ${brand.englishName ?? ''} ${brand.promoCode ?? ''}`.toLowerCase()} data-cycles={cycles}>
+                <td data-label="排名" class="tabular-nums"><strong>#{brand.rank}</strong></td>
+                <td data-label="品牌">
+                  <a href={`/brands/${brand.id}/`} class="brand-cell">
+                    <BrandMark name={brand.name} color={brand.iconColor} size={28} />
+                    <strong>{brand.name}</strong>
+                  </a>
+                </td>
+                <td data-label="入门套餐">{p.name}</td>
+                <td data-label="起步价" class="tabular-nums"><strong>¥{price}</strong>/{p.cycleLabel}</td>
+                <td data-label="流量" class="tabular-nums">{p.trafficGb ? `${p.trafficGb} GB` : '见官网'}</td>
+                <td data-label="线路">{brand.lineType}</td>
+                <td data-label="优惠码">{brand.promoCode ? <code>{brand.promoCode}</code> : '暂无'}</td>
+                <td data-label="操作">
+                  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <a href={`/brands/${brand.id}/`} class="text-link">评测</a>
+                    <a href={brand.officialUrl} target="_blank" rel="noopener noreferrer sponsored">官网 ↗</a>
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <script is:inline>
+    (() => {
+      const searchEl = document.getElementById('rank-search');
+      const cycleEl = document.getElementById('rank-cycle');
+      const clearEl = document.getElementById('rank-clear');
+      const rows = document.querySelectorAll('#rank-table tbody tr');
+
+      const apply = () => {
+        const q = (searchEl?.value || '').trim().toLowerCase();
+        const c = cycleEl?.value || 'all';
+        rows.forEach((tr) => {
+          const nameMatch = !q || (tr.dataset.name || '').includes(q);
+          const cycleMatch = c === 'all' || (tr.dataset.cycles || '').split(',').includes(c);
+          tr.style.display = nameMatch && cycleMatch ? '' : 'none';
+        });
+      };
+
+      searchEl?.addEventListener('input', apply);
+      cycleEl?.addEventListener('change', apply);
+      clearEl?.addEventListener('click', () => {
+        if (searchEl) searchEl.value = '';
+        if (cycleEl) cycleEl.value = 'all';
+        apply();
+      });
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+  .page-hero { background: var(--paper-warm); padding: 40px 0 34px; border-bottom: 1px solid var(--border-hairline); }
+  .breadcrumb { margin: 0 0 10px; font-size: 0.88rem; color: var(--ink-muted); }
+  .page-hero h1 { margin: 0 0 12px; font-size: clamp(1.75rem, 3.2vw, 2.3rem); color: var(--green-deep); }
+  .lead { margin: 0; max-width: 740px; color: var(--ink-body); }
+  .filter-toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+  .filter-toolbar input, .filter-toolbar select {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-sm);
+    background: #ffffff;
+  }
+  .filter-toolbar input { flex: 1; min-width: 220px; }
+  .db-table-wrap { border: 1px solid var(--border-hairline); border-radius: var(--radius-md); overflow: hidden; background: #ffffff; }
+  .rank-db-table { width: 100%; border-collapse: collapse; }
+  .rank-db-table th { background: var(--paper-warm); text-align: left; padding: 13px 14px; font-size: 0.85rem; color: var(--ink-muted); border-bottom: 1px solid var(--border-hairline); }
+  .rank-db-table td { padding: 14px; border-bottom: 1px solid var(--border-hairline); vertical-align: middle; }
+  .brand-cell { display: inline-flex; align-items: center; gap: 8px; }
+  @media (max-width: 767px) {
+    .rank-db-table thead { display: none; }
+    .rank-db-table, .rank-db-table tbody, .rank-db-table tr, .rank-db-table td { display: block; width: 100%; }
+    .rank-db-table tr { padding: 14px; border-bottom: 1px solid var(--border-hairline); }
+    .rank-db-table td { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border: none; text-align: right; }
+    .rank-db-table td::before { content: attr(data-label); font-size: 0.82rem; font-weight: 600; color: var(--ink-muted); }
+  }
+</style>

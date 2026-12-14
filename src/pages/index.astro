@@ -1,0 +1,1670 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import BrandMark from '../components/BrandMark.astro';
+import { BRANDS } from '../data/brands';
+import { getCollection } from 'astro:content';
+
+const guides = await getCollection('guides', ({ data }) => data.status !== 'draft');
+const brandReviews = await getCollection('brandReviews', ({ data }) => data.status !== 'draft');
+const totalArticles = guides.length + brandReviews.length;
+const topOne = BRANDS[0];
+const topSix = BRANDS.filter((b) => b.isTopSix);
+const topTen = BRANDS.slice(0, 10);
+
+// 全部 30 家品牌的可筛选套餐（严格读取 brands.ts，按 rank 1..30 排序，不硬编码）
+const allInteractivePlans = BRANDS.flatMap((brand) =>
+  brand.plans
+    .filter((p) => p.trafficGb !== null)
+    .map((plan) => ({
+      brandId: brand.id,
+      brandName: brand.name,
+      rank: brand.rank,
+      iconColor: brand.iconColor,
+      planName: plan.name,
+      cycle: plan.cycle,
+      cycleLabel: plan.cycleLabel,
+      priceCny: plan.discountedPriceCny ?? plan.priceCny,
+      originalPriceCny: plan.priceCny,
+      trafficGb: plan.trafficGb as number,
+      promoCode: brand.promoCode ?? '',
+      officialUrl: brand.officialUrl,
+    }))
+);
+
+// 默认 SSR 筛选：月付、实付 <= 25、流量 >= 100GB，严格按品牌 rank 排序（每家取最匹配的第一款）
+const defaultMatchesAll = BRANDS.map((brand) => {
+  const plan = brand.plans.find(
+    (p) => p.cycle === 'monthly' && p.trafficGb !== null && (p.discountedPriceCny ?? p.priceCny) <= 25 && p.trafficGb >= 100
+  );
+  if (!plan || plan.trafficGb === null) return null;
+  const price = plan.discountedPriceCny ?? plan.priceCny;
+  const remaining = Math.max(0, plan.trafficGb - 100);
+  const barPct = Math.min(100, Math.max(10, Math.round((remaining / plan.trafficGb) * 100)));
+  return { brand, plan, price, remaining, barPct };
+}).filter((x): x is NonNullable<typeof x> => x !== null);
+
+const defaultRows = defaultMatchesAll.slice(0, 8);
+
+const scenarios = [
+  { title: '低预算入门', desc: '¥15–¥20 档位实惠月付方案', href: '/compare/#monthly', tag: '预算优先' },
+  { title: '高性价比流量', desc: '每 GB 单价低于 ¥0.16 的套餐', href: '/guides/meigb-chengben-jisuan/', tag: '单价优先' },
+  { title: '专线稳定性', desc: 'IEPL / IPLC 企业级内网专线', href: '/guides/iepl-iplc-zhuanxian/', tag: '晚高峰' },
+  { title: '长期省心年付', desc: '百元左右全年免月月续费', href: '/compare/#annual', tag: '年付账本' },
+  { title: '多设备同时在线', desc: '不限终端数量与家庭路由', href: '/guides/duoshebei-zaixian-xianzhi/', tag: '多端协同' },
+  { title: '一次性不限时', desc: '用完为止的长期备用流量包', href: '/compare/#onetime', tag: '备用首选' },
+  { title: 'AI 工具访问', desc: 'ChatGPT / Gemini 地区节点选择', href: '/guides/liuxing-jiesuo-ai-gongju/', tag: 'AI 适配' },
+  { title: '流媒体解锁', desc: 'Netflix / Disney+ / TikTok 说明', href: '/guides/jingtaizhujiang-ip-shiyong/', tag: '影音/家宽' },
+];
+
+const sixTools = [
+  { title: '01 预算筛选器', desc: '按预算、月流量与周期筛选全部 30 家品牌', href: '/#plan-filter-card' },
+  { title: '02 套餐费用计算器', desc: '计算折后实付、年付月均与每 GB 真实单价', href: '/tools/#cost-calc' },
+  { title: '03 月流量估算器', desc: '按每日网页、视频与 AI 习惯反推月度 GB 需求', href: '/tools/#usage-est' },
+  { title: '04 流量倍率计算器', desc: '换算 0.5x / 1x / 2x 节点倍率下的等效可用流量', href: '/tools/#mult-calc' },
+  { title: '05 品牌自由对比', desc: '自选 2–4 家机场同屏对比价格、流量与优惠码', href: '/tools/#brand-compare' },
+  { title: '06 带宽下载换算', desc: '将 Mbps 宽带峰值换算为实际 MB/s 下载速度', href: '/tools/#bw-calc' },
+];
+
+const platforms = [
+  { name: 'Windows', app: 'Clash Verge Rev', note: 'Mihomo 内核 · 支持 VLESS/Trojan/SS', href: '/guides/clash-verge-rev-guide/' },
+  { name: 'macOS', app: 'Clash Verge Rev / Mihomo', note: '原生适配 Apple Silicon 与 Intel', href: '/guides/clash-verge-rev-guide/' },
+  { name: 'iPhone / iPad', app: 'Shadowrocket 小火箭', note: '规则分流稳定 · 省电兼容全协议', href: '/guides/shadowrocket-ios-guide/' },
+  { name: 'Android / 路由', app: 'sing-box / Mihomo', note: '轻量低内存 · 支持 .srs 二进制规则', href: '/guides/sing-box-mihomo-guide/' },
+];
+
+const faqs = [
+  {
+    q: '为什么默认筛选 ¥25 / 100GB 时部分品牌没有出现？',
+    a: '筛选器严格只纳入公开资料中明确写明「月付金额 ≤ ¥25」且「月流量 ≥ 100GB」的套餐（共 23 家符合，默认展示前 8 家）。像大佬云、暮光加速、唯兔云、无忧链接因原件未列明具体 GB 数值，不会虚构流量参与数值筛选；U1S1 与灵猫仅公开一次性套餐，可在切换「一次性」标签后查看。',
+  },
+  {
+    q: '月付、年付和一次性不限时套餐哪个更划算？',
+    a: '初次使用某家机场建议先选月付试跑 1 个周期；每月稳定消耗 50GB 以上且确认稳定后，年付通常比连续 12 个月月付省 30%–50%；一次性不限时套餐仅适合每月只用 5–15GB 或作为第二条应急备用线路。',
+  },
+  {
+    q: '优惠码在购买时如何使用？',
+    a: '进入对应品牌评测页或官网入口后，在订单结算页面填入对应优惠码（如快狸 kl888、极连云 jly888、光年梯 gnt80），确认订单应付金额实时扣减后再完成支付。',
+  },
+];
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title={`2026–2027机场推荐｜${BRANDS.length}家机场价格对比、翻墙梯子排行榜与评测 - 机场迷`}
+  description={`机场迷提供2026机场推荐与2027梯子选购指南，整理${BRANDS.length}家机场资料、品牌评测、套餐价格、便宜机场、专线机场及不限时流量包，并提供客户端教程、费用计算与故障排查。`}
+  activeNav="home"
+  jsonLd={faqSchema}
+>
+  <!-- 02 山海地形志主视觉（桌面暖白+精细等高线；手机端纸雕山脉+顶部渐变遮罩） -->
+  <section class="hero-terrain-wrap">
+    <div class="hero-mobile-bg" aria-hidden="true">
+      <img src="/images/hero-terrain-mobile.webp" alt="" width="756" height="1344" fetchpriority="high" />
+      <div class="hero-mobile-mask"></div>
+    </div>
+
+    <!-- 桌面端右侧精细纸雕山脉地形与探索路线（保留左侧暖白留白，不压住正文和按钮） -->
+    <svg class="hero-desktop-contours" viewBox="0 0 960 580" preserveAspectRatio="xMaxYMax slice" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="ridgeFar" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#E7EFEA" />
+          <stop offset="100%" stop-color="#D2E2D9" />
+        </linearGradient>
+        <linearGradient id="ridgeMid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#BDD6C9" />
+          <stop offset="100%" stop-color="#9BBFA9" />
+        </linearGradient>
+        <linearGradient id="ridgeNear" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#16805C" stop-opacity="0.22" />
+          <stop offset="100%" stop-color="#063F30" stop-opacity="0.30" />
+        </linearGradient>
+      </defs>
+      <!-- 细腻等高线 -->
+      <g stroke="#D5DFD7" stroke-width="1.2">
+        <path d="M360 -20C430 110 310 210 470 300C630 390 770 270 980 330" />
+        <path d="M430 -20C500 90 390 185 540 265C690 345 810 235 980 285" />
+        <path d="M510 -20C575 75 475 160 615 230C755 300 840 205 980 245" />
+      </g>
+      <!-- 远景纸雕层叠山脉 -->
+      <path d="M260 580 C340 490 420 425 505 445 C585 465 655 360 745 340 C835 320 900 370 960 325 L960 580 Z" fill="url(#ridgeFar)" />
+      <!-- 中景纸雕山谷与山脊 -->
+      <path d="M330 580 C410 515 470 465 555 485 C645 505 715 415 805 395 C885 378 925 420 960 392 L960 580 Z" fill="url(#ridgeMid)" opacity="0.72" />
+      <!-- 蜿蜒青绿色山谷河流 -->
+      <path d="M415 580 C495 545 565 538 640 508 C710 480 795 488 960 442" stroke="#16805C" stroke-width="4" stroke-linecap="round" opacity="0.35" />
+      <!-- 近景深绿山脚 -->
+      <path d="M470 580 C560 532 645 548 745 495 C830 450 905 480 960 455 L960 580 Z" fill="url(#ridgeNear)" />
+      <!-- 橙色探索虚线路径与坐标节点 -->
+      <path class="route-flow" d="M445 566 C535 530 615 516 700 478 C785 440 865 446 935 408" stroke="#FF6500" stroke-width="2.2" stroke-dasharray="7 7" stroke-linecap="round" opacity="0.88" />
+      <circle class="route-node" cx="565" cy="524" r="4.5" fill="#FF6500" />
+      <circle class="route-node" cx="725" cy="468" r="5" fill="#FF6500" />
+      <circle class="route-node" cx="880" cy="428" r="4.5" fill="#FF6500" />
+    </svg>
+
+    <div class="container hero-content-grid">
+      <div class="hero-left">
+        <div class="hero-eyebrow">
+          <span class="eyebrow-bar" aria-hidden="true"></span>
+          <span>2026 年度指南 · 2027 选购前瞻</span>
+        </div>
+
+        <h1 class="hero-h1">
+          <span class="h1-line">2026–2027 机场推荐</span>
+          <span class="h1-line">翻墙梯子与套餐评测<span class="hero-dot">.</span></span>
+        </h1>
+
+        <p class="hero-lead">
+          对比{BRANDS.length}家热门机场的套餐价格、流量额度、节点线路与设备限制，结合实际预算和使用需求，选择适合自己的翻墙梯子。
+        </p>
+
+        <div class="hero-actions-row">
+          <a href="/tuijian/" class="btn-primary">
+            查看机场排行榜 <span class="arrow-move" aria-hidden="true">↗</span>
+          </a>
+          <a href="/guides/xuangou-zhinan/" class="btn-outline hero-sec-btn">
+            新手选购指南 <span aria-hidden="true">→</span>
+          </a>
+        </div>
+
+        <div class="hero-stats-inline">
+          <span class="stat-unit">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16805C" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>
+            <strong>{BRANDS.length}家</strong>机场资料
+          </span>
+          <span class="stat-vbar" aria-hidden="true"></span>
+          <span class="stat-unit">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16805C" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <strong>{totalArticles}篇</strong>原创文章
+          </span>
+          <span class="stat-vbar" aria-hidden="true"></span>
+          <span class="stat-unit">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16805C" stroke-width="2" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+            <strong>6款</strong>实用工具
+          </span>
+        </div>
+      </div>
+
+      <aside class="filter-panel" id="plan-filter-card" aria-label="套餐筛选器">
+        <div class="filter-panel-top">
+          <div class="filter-panel-title">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF8533" stroke-width="2" aria-hidden="true">
+              <path d="M4 6h16M7 12h10M10 18h4" stroke-linecap="round" />
+            </svg>
+            <span>套餐筛选</span>
+          </div>
+          <button type="button" class="reset-filter-btn" id="reset-filter-btn">重置条件</button>
+        </div>
+
+        <div class="filter-inputs-grid">
+          <label class="filter-field">
+            <span class="filter-label" id="budget-label">每月预算</span>
+            <div class="filter-input-box">
+              <span class="unit-prefix">¥</span>
+              <input type="number" id="filter-budget" value="25" min="1" max="2000" inputmode="numeric" aria-labelledby="budget-label" />
+            </div>
+          </label>
+
+          <label class="filter-field">
+            <span class="filter-label" id="usage-label">每月用量</span>
+            <div class="filter-input-box">
+              <input type="number" id="filter-usage" value="100" min="1" max="5000" inputmode="numeric" aria-labelledby="usage-label" />
+              <span class="unit-suffix">GB</span>
+            </div>
+          </label>
+        </div>
+
+        <div class="cycle-switch" role="tablist" aria-label="付款周期">
+          <button type="button" class="cycle-btn is-active" data-cycle="monthly" role="tab" aria-selected="true">月付</button>
+          <button type="button" class="cycle-btn" data-cycle="annual" role="tab" aria-selected="false">年付</button>
+          <button type="button" class="cycle-btn" data-cycle="onetime" role="tab" aria-selected="false">一次性</button>
+        </div>
+
+        <div class="filter-status-bar" id="filter-status-bar">
+          当前匹配：<strong id="match-count">{defaultMatchesAll.length}</strong> 家品牌符合条件
+        </div>
+
+        <button type="button" class="btn-primary filter-submit-btn" id="apply-filter-btn">
+          查看匹配套餐 <span aria-hidden="true">↓</span>
+        </button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 03 套餐筛选结果表（专业消费数据库视觉） -->
+  <section class="container section-gap" id="plan-comparison">
+    <div class="editorial-heading">
+      <div class="editorial-title-wrap">
+        <h2 id="comparison-heading">月付套餐对比</h2>
+        <p id="comparison-meta">根据已整理的套餐资料计算 · 每月预计用量 100 GB · 预算 ¥25 以内 · 共 {defaultMatchesAll.length} 家匹配（默认展示前 8 项）</p>
+      </div>
+      <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+        <button type="button" class="btn-outline" id="compare-selected-btn" style="display:none;">对比已选品牌 →</button>
+        <a href="/compare/" class="text-link">查看全部对比 <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+
+    <div class="db-table-card">
+      <table class="db-table" aria-describedby="comparison-meta">
+        <thead>
+          <tr>
+            <th style="min-width:56px; white-space:nowrap;">对比</th>
+            <th>品牌</th>
+            <th>套餐名称</th>
+            <th id="th-price">首次付款</th>
+            <th id="th-monthly-eq">月均费用</th>
+            <th id="th-traffic">包含流量</th>
+            <th id="th-remaining">预计剩余</th>
+            <th class="col-right">操作</th>
+          </tr>
+        </thead>
+        <tbody id="comparison-tbody">
+          {defaultRows.map(({ brand, plan, price, remaining, barPct }) => (
+            <tr>
+              <td data-label="对比">
+                <input type="checkbox" class="brand-compare-check" value={brand.id} aria-label={`选择对比 ${brand.name}`} />
+              </td>
+              <td data-label="品牌">
+                <a href={`/brands/${brand.id}/`} class="brand-cell">
+                  <BrandMark name={brand.name} color={brand.iconColor} size={30} />
+                  <span>
+                    <strong class="brand-name-txt">{brand.name}</strong>
+                    <small class="brand-rank-sub">编辑推荐 #{brand.rank}</small>
+                  </span>
+                </a>
+              </td>
+              <td data-label="套餐">{plan.name}</td>
+              <td data-label="首次付款" class="tabular-nums price-strong">¥{price}</td>
+              <td data-label="月均价格" class="tabular-nums">¥{price}/月</td>
+              <td data-label="包含流量" class="tabular-nums">{plan.trafficGb} GB</td>
+              <td data-label="预计剩余">
+                <div class="rem-wrap tabular-nums">
+                  <span>{remaining} GB</span>
+                  <div class="progress-track" aria-hidden="true">
+                    <div class="progress-fill" style={`width:${barPct}%;`}></div>
+                  </div>
+                </div>
+              </td>
+              <td class="col-right" data-label="操作">
+                <div class="row-btns">
+                  <a href={`/brands/${brand.id}/`} class="text-link">套餐详情</a>
+                  <a href={brand.officialUrl} target="_blank" rel="noopener noreferrer sponsored" class="mini-official-btn">官网 ↗</a>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 04 旗舰品牌展示区（TOP 1 快狸） -->
+  <section class="container section-gap">
+    <div class="flagship-banner">
+      <div class="flagship-main">
+        <span class="flagship-eyebrow">编辑重点推荐 · TOP 1</span>
+        <div class="flagship-title-row">
+          <BrandMark name={topOne.name} color="#FF8533" size={38} />
+          <h2>{topOne.name}｜IEPL/IPLC 专线全周期覆盖</h2>
+        </div>
+        <p class="flagship-desc">{topOne.tagline}</p>
+
+        <div class="flagship-specs">
+          <div><span>起步参考</span><strong class="tabular-nums">¥12–¥15 / 月</strong></div>
+          <div><span>年付省心</span><strong class="tabular-nums">¥96–¥120 / 年</strong></div>
+          <div><span>永久备用</span><strong class="tabular-nums">100G / 300G IPLC</strong></div>
+          <div><span>设备与倍率</span><strong>不限设备 · 1x 倍率</strong></div>
+        </div>
+        <p class="flagship-note">
+          提示：狸王永久系列不适用于 L1–L4 多年付折扣；美国静态家宽定制存在一次性与月付两种计费说明，下单前请以结算页为准。
+        </p>
+      </div>
+
+      <div class="flagship-side">
+        <div class="promo-copy-box">
+          <span>专属 8 折优惠码</span>
+          <div class="promo-code-row">
+            <code>{topOne.promoCode}</code>
+            <button type="button" class="copy-code-btn" data-copy={topOne.promoCode}>复制</button>
+          </div>
+        </div>
+        <a href={`/brands/${topOne.id}/`} class="btn-primary" style="width:100%;">查看 {topOne.name} 深度评测</a>
+        <a href={topOne.officialUrl} target="_blank" rel="noopener noreferrer sponsored" class="btn-outline flagship-ext">前往品牌官网 ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 前六名品牌推荐卡片 -->
+  <section class="container section-gap">
+    <div class="editorial-heading">
+      <div class="editorial-title-wrap">
+        <h2>编辑推荐前六名</h2>
+        <p>按套餐完整度、入门花费与线路定位整理，点击进入独立评测页核对完整账本。</p>
+      </div>
+      <a href="/reviews/" class="text-link">全部 30 家品牌 <span aria-hidden="true">↗</span></a>
+    </div>
+
+    <div class="top6-grid">
+      {topSix.map((brand) => {
+        const entry = brand.plans[0];
+        const entryPrice = entry.discountedPriceCny ?? entry.priceCny;
+        return (
+          <article class="top6-card" style={`border-top: 3px solid ${brand.iconColor};`}>
+            <div class="top6-top">
+              <div class="top6-id">
+                <BrandMark name={brand.name} color={brand.iconColor} size={32} />
+                <div>
+                  <h3><a href={`/brands/${brand.id}/`}>{brand.name}</a></h3>
+                  <span class="top6-line">{brand.lineType}</span>
+                </div>
+              </div>
+              <span class="top6-rank">TOP {brand.rank}</span>
+            </div>
+            <p class="top6-desc">{brand.tagline}</p>
+            <div class="top6-metrics tabular-nums">
+              <div><span>起步价</span><strong>¥{entryPrice}/{entry.cycleLabel}</strong></div>
+              <div><span>流量</span><strong>{entry.trafficGb ? `${entry.trafficGb} GB` : '见官网'}</strong></div>
+              <div><span>优惠码</span><strong>{brand.promoCode ?? '暂无'}</strong></div>
+            </div>
+            <p class="top6-limit">注意：{brand.watchouts[0]}</p>
+            <div class="top6-actions">
+              <a href={`/brands/${brand.id}/`} class="btn-outline" style="flex:1;">查看评测</a>
+              <a href={brand.officialUrl} target="_blank" rel="noopener noreferrer sponsored" class="btn-primary" style="flex:1;">官网 ↗</a>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </section>
+
+  <!-- 06 按使用需求选购（4×2 场景网格） -->
+  <section class="container section-gap">
+    <div class="editorial-heading">
+      <div class="editorial-title-wrap">
+        <h2>按使用需求选机场</h2>
+        <p>不确定选哪家时，先按自己的核心场景缩小范围。</p>
+      </div>
+    </div>
+    <div class="scenario-grid">
+      {scenarios.map((s) => (
+        <a href={s.href} class="scenario-card">
+          <span class="scenario-tag">{s.tag}</span>
+          <h3>{s.title}</h3>
+          <p>{s.desc}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- 07 2026 热门机场排行榜（前十对照表） -->
+  <section class="container section-gap">
+    <div class="editorial-heading">
+      <div class="editorial-title-wrap">
+        <h2>2026 热门机场排行榜（前十名对照）</h2>
+        <p>前六名按已确认编辑顺序排列，第 7–10 名为首次随机分配并固定。</p>
+      </div>
+      <a href="/tuijian/" class="text-link">查看 30 家完整榜单 <span aria-hidden="true">↗</span></a>
+    </div>
+
+    <div class="db-table-card">
+      <table class="db-table">
+        <thead>
+          <tr>
+            <th>排名</th>
+            <th>品牌</th>
+            <th>入门套餐</th>
+            <th>起步价格</th>
+            <th>流量与线路</th>
+            <th>优惠码</th>
+            <th class="col-right">入口</th>
+          </tr>
+        </thead>
+        <tbody>
+          {topTen.map((b) => {
+            const p = b.plans[0];
+            const price = p.discountedPriceCny ?? p.priceCny;
+            return (
+              <tr>
+                <td data-label="排名" class="tabular-nums"><strong>#{b.rank}</strong></td>
+                <td data-label="品牌">
+                  <a href={`/brands/${b.id}/`} class="brand-cell">
+                    <BrandMark name={b.name} color={b.iconColor} size={26} />
+                    <strong>{b.name}</strong>
+                  </a>
+                </td>
+                <td data-label="套餐">{p.name}</td>
+                <td data-label="起步" class="tabular-nums">¥{price}/{p.cycleLabel}</td>
+                <td data-label="流量线路">{p.trafficGb ? `${p.trafficGb} GB` : '见官网'} · {b.lineType}</td>
+                <td data-label="优惠码">{b.promoCode ? <code>{b.promoCode}</code> : '暂无'}</td>
+                <td class="col-right" data-label="入口">
+                  <a href={`/brands/${b.id}/`} class="text-link">评测 ↗</a>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 08 七大内容中心直达 -->
+  <section class="container section-gap">
+    <div class="editorial-heading">
+      <div class="editorial-title-wrap">
+        <h2>七大专题内容中心</h2>
+        <p>按您的当前问题直接进入对应专业中心，无需在全站翻找。</p>
+      </div>
+    </div>
+    <div class="centers-grid-7">
+      <a href="/guides/" class="center-chip"><strong>01 机场选购中心</strong><span>{guides.length} 篇决策指南与总目录</span></a>
+      <a href="/compare/" class="center-chip"><strong>02 套餐价格中心</strong><span>月付 / 年付 / 一次性分周期账本</span></a>
+      <a href="/clients/" class="center-chip"><strong>03 客户端教程中心</strong><span>Windows / macOS / iOS / Android</span></a>
+      <a href="/knowledge/" class="center-chip"><strong>04 代理网络知识库</strong><span>入口出口、IP 类型与算账原理</span></a>
+      <a href="/troubleshooting/" class="center-chip"><strong>05 故障排查中心</strong><span>403 报错、全红超时与宽带异常</span></a>
+      <a href="/risk/" class="center-chip risk"><strong>06 风险避坑中心</strong><span>停运前兆、多年付风险与防泄露</span></a>
+      <a href="/ai-streaming/" class="center-chip"><strong>07 AI 与流媒体中心</strong><span>ChatGPT / Claude / 4K 带宽测算</span></a>
+    </div>
+  </section>
+
+  <!-- 09 六大实用工具 + 四大客户端中心 -->
+  <section class="container section-gap split-feature-grid">
+    <div>
+      <div class="editorial-heading">
+        <div class="editorial-title-wrap">
+          <h2>六大实用工具箱</h2>
+          <p>浏览器本地实时计算，零上传。</p>
+        </div>
+        <a href="/tools/" class="text-link">进入工具中心 ↗</a>
+      </div>
+      <div class="mini-tools-grid">
+        {sixTools.map((t) => (
+          <a href={t.href} class="mini-tool-card">
+            <h3>{t.title}</h3>
+            <p>{t.desc}</p>
+          </a>
+        ))}
+      </div>
+    </div>
+
+    <div>
+      <div class="editorial-heading">
+        <div class="editorial-title-wrap">
+          <h2>客户端使用中心</h2>
+          <p>覆盖四大系统主流开源与常用客户端。</p>
+        </div>
+        <a href="/guides/" class="text-link">全部教程 ↗</a>
+      </div>
+      <div class="platforms-grid">
+        {platforms.map((pl) => (
+          <a href={pl.href} class="platform-card">
+            <span class="platform-os">{pl.name}</span>
+            <h3>{pl.app}</h3>
+            <p>{pl.note}</p>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 09 精选文章（左主右列） + 风险提醒（浅杏色） -->
+  <section class="container section-gap">
+    <div class="editorial-heading">
+      <div class="editorial-title-wrap">
+        <h2>选购决策、技术原理与风险提醒</h2>
+        <p>购买前先弄懂计费逻辑、协议区别与主备风控策略。</p>
+      </div>
+      <a href="/guides/" class="text-link">浏览知识库 ↗</a>
+    </div>
+
+    <div class="magazine-grid">
+      <a href="/guides/xuangou-zhinan/" class="mag-lead-card">
+        <span class="mag-tag">核心选购指南</span>
+        <h3>2026 机场选购指南：怎么按预算、流量和付款周期算清每月花费</h3>
+        <p>从每月真实流量估算、月付 vs 年付 vs 一次性回本平衡点，到节点倍率与多设备在线限制，五步建立清晰的机场选购账本。</p>
+        <span class="text-link">阅读完整指南 ↗</span>
+      </a>
+
+      <div class="mag-side-list">
+        <a href="/guides/yuefu-vs-nianfu-vs-yicixing/" class="mag-side-item">
+          <strong>月付、年付、一次性不限时套餐怎么选？</strong>
+          <span>拆解不同频率下的真实每 GB 成本与回本周期</span>
+        </a>
+        <a href="/guides/iepl-iplc-zhuanxian/" class="mag-side-item">
+          <strong>IEPL、IPLC 专线与普通中转线路有什么区别？</strong>
+          <span>理解晚高峰跨境拥堵与内网专线延迟差异</span>
+        </a>
+        <a href="/guides/dingyue-gengxin-shibai/" class="mag-side-item">
+          <strong>机场订阅更新失败、报错 403 或超时怎么排查？</strong>
+          <span>五步定位本地代理死锁、域名更换与订阅格式问题</span>
+        </a>
+        <a href="/guides/jichang-fengxian-shibie/" class="mag-side-item risk-highlight">
+          <strong>风险提醒：如何判断服务稳定性并配置主备双线？</strong>
+          <span>控制预付周期 + 百元不限时备用包的稳妥策略</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 常见问题 FAQ -->
+  <section class="container section-gap">
+    <div class="editorial-heading">
+      <div class="editorial-title-wrap">
+        <h2>常见问题 (FAQ)</h2>
+        <p>关于筛选规则、付款周期与优惠码使用的常见疑问。</p>
+      </div>
+    </div>
+
+    <div class="faq-list">
+      {faqs.map((f) => (
+        <details class="faq-item">
+          <summary>{f.q}</summary>
+          <p>{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <script is:inline define:vars={{ allInteractivePlans }}>
+    (() => {
+      const budgetInput = document.getElementById('filter-budget');
+      const usageInput = document.getElementById('filter-usage');
+      const cycleBtns = document.querySelectorAll('.cycle-btn');
+      const applyBtn = document.getElementById('apply-filter-btn');
+      const resetBtn = document.getElementById('reset-filter-btn');
+      const tbody = document.getElementById('comparison-tbody');
+      const heading = document.getElementById('comparison-heading');
+      const meta = document.getElementById('comparison-meta');
+      const matchCountEl = document.getElementById('match-count');
+      const thPrice = document.getElementById('th-price');
+      const thMonthlyEq = document.getElementById('th-monthly-eq');
+      const thTraffic = document.getElementById('th-traffic');
+      const thRemaining = document.getElementById('th-remaining');
+      const budgetLabel = document.getElementById('budget-label');
+      const compareBtn = document.getElementById('compare-selected-btn');
+
+      if (!budgetInput || !usageInput || !tbody) return;
+      let activeCycle = 'monthly';
+
+      const markSvg = (name, color) => {
+        const glyph = (name || '机').slice(0, 1);
+        return `<svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true" style="flex-shrink:0;"><rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="${color}" fill-opacity="0.12" stroke="${color}" stroke-width="1.5"/><text x="16" y="20.5" text-anchor="middle" fill="${color}" font-size="14" font-weight="800">${glyph}</text></svg>`;
+      };
+
+      const renderTable = () => {
+        const budget = Math.max(1, Number(budgetInput.value) || 25);
+        const usage = Math.max(1, Number(usageInput.value) || 100);
+
+        const titles = {
+          monthly: '月付套餐对比',
+          annual: '年付套餐对比',
+          onetime: '一次性不限时套餐对比',
+        };
+        if (heading) heading.textContent = titles[activeCycle];
+
+        if (activeCycle === 'monthly') {
+          if (thPrice) thPrice.textContent = '首次付款';
+          if (thMonthlyEq) thMonthlyEq.textContent = '月均价格';
+          if (thTraffic) thTraffic.textContent = '包含流量';
+          if (thRemaining) thRemaining.textContent = '预计剩余';
+        } else if (activeCycle === 'annual') {
+          if (thPrice) thPrice.textContent = '年付总额';
+          if (thMonthlyEq) thMonthlyEq.textContent = '折合月均';
+          if (thTraffic) thTraffic.textContent = '每月流量';
+          if (thRemaining) thRemaining.textContent = '全年总量';
+        } else {
+          if (thPrice) thPrice.textContent = '一次性付款';
+          if (thMonthlyEq) thMonthlyEq.textContent = '每 GB 单价';
+          if (thTraffic) thTraffic.textContent = '总流量包';
+          if (thRemaining) thRemaining.textContent = '预计可用';
+        }
+
+        // 每家品牌在当前周期取最符合条件的一款，严格保持编辑推荐 rank 顺序
+        const seenBrand = new Set();
+        const matches = [];
+        for (const item of allInteractivePlans) {
+          if (item.cycle !== activeCycle) continue;
+          if (seenBrand.has(item.brandId)) continue;
+          if (activeCycle === 'monthly') {
+            if (item.priceCny <= budget && item.trafficGb >= usage) {
+              seenBrand.add(item.brandId);
+              matches.push(item);
+            }
+          } else {
+            if (item.priceCny <= budget) {
+              seenBrand.add(item.brandId);
+              matches.push(item);
+            }
+          }
+        }
+
+        if (matchCountEl) matchCountEl.textContent = String(matches.length);
+
+        if (matches.length === 0) {
+          if (meta) meta.textContent = `当前条件（预算 ¥${budget} / 用量 ${usage} GB）暂无完全匹配套餐，请适当提高预算或切换付款周期。`;
+          tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:32px; color:#5C6E65;">暂无完全匹配的套餐，建议点击右侧「重置条件」或切换「年付 / 一次性」查看。</td></tr>`;
+          return;
+        }
+
+        if (meta) {
+          meta.textContent = `根据已整理的套餐资料计算 · 每月预计用量 ${usage} GB · 预算 ¥${budget} 以内 · 共 ${matches.length} 家匹配`;
+        }
+
+        const shown = matches.slice(0, 8);
+        tbody.innerHTML = shown
+          .map((item) => {
+            let eqCol = '';
+            let remCol = '';
+            if (activeCycle === 'monthly') {
+              eqCol = `¥${item.priceCny}/月`;
+              const rem = Math.max(0, item.trafficGb - usage);
+              const pct = Math.min(100, Math.max(10, Math.round((rem / item.trafficGb) * 100)));
+              remCol = `<div class="rem-wrap tabular-nums"><span>${rem} GB</span><div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div></div>`;
+            } else if (activeCycle === 'annual') {
+              eqCol = `约 ¥${(item.priceCny / 12).toFixed(2)}/月`;
+              remCol = `${item.trafficGb * 12} GB/年`;
+            } else {
+              eqCol = `¥${(item.priceCny / item.trafficGb).toFixed(2)}/GB`;
+              remCol = `约 ${(item.trafficGb / usage).toFixed(1)} 个月`;
+            }
+
+            return `
+              <tr>
+                <td data-label="对比"><input type="checkbox" class="brand-compare-check" value="${item.brandId}" aria-label="选择对比 ${item.brandName}" /></td>
+                <td data-label="品牌">
+                  <a href="/brands/${item.brandId}/" class="brand-cell">
+                    ${markSvg(item.brandName, item.iconColor)}
+                    <span><strong class="brand-name-txt">${item.brandName}</strong><small class="brand-rank-sub">编辑推荐 #${item.rank}</small></span>
+                  </a>
+                </td>
+                <td data-label="套餐">${item.planName}</td>
+                <td data-label="首次付款" class="tabular-nums price-strong">¥${item.priceCny}</td>
+                <td data-label="折算参考" class="tabular-nums">${eqCol}</td>
+                <td data-label="包含流量" class="tabular-nums">${item.trafficGb} GB</td>
+                <td data-label="预计剩余">${remCol}</td>
+                <td class="col-right" data-label="操作">
+                  <div class="row-btns">
+                    <a href="/brands/${item.brandId}/" class="text-link">套餐详情</a>
+                    <a href="${item.officialUrl}" target="_blank" rel="noopener noreferrer sponsored" class="mini-official-btn">官网 ↗</a>
+                  </div>
+                </td>
+              </tr>`;
+          })
+          .join('');
+      };
+
+      cycleBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          cycleBtns.forEach((b) => {
+            b.classList.remove('is-active');
+            b.setAttribute('aria-selected', 'false');
+          });
+          btn.classList.add('is-active');
+          btn.setAttribute('aria-selected', 'true');
+          activeCycle = btn.dataset.cycle || 'monthly';
+          if (budgetLabel) {
+            if (activeCycle === 'monthly') {
+              budgetLabel.textContent = '每月预算';
+              if (Number(budgetInput.value) > 150) budgetInput.value = '25';
+            } else if (activeCycle === 'annual') {
+              budgetLabel.textContent = '年付预算';
+              if (Number(budgetInput.value) < 60) budgetInput.value = '150';
+            } else {
+              budgetLabel.textContent = '一次性预算';
+              if (Number(budgetInput.value) < 60) budgetInput.value = '300';
+            }
+          }
+          renderTable();
+        });
+      });
+
+      resetBtn?.addEventListener('click', () => {
+        budgetInput.value = '25';
+        usageInput.value = '100';
+        activeCycle = 'monthly';
+        if (budgetLabel) budgetLabel.textContent = '每月预算';
+        cycleBtns.forEach((b) => {
+          const isM = b.dataset.cycle === 'monthly';
+          b.classList.toggle('is-active', isM);
+          b.setAttribute('aria-selected', isM ? 'true' : 'false');
+        });
+        renderTable();
+      });
+
+      applyBtn?.addEventListener('click', () => {
+        renderTable();
+        document.getElementById('plan-comparison')?.scrollIntoView({ behavior: 'smooth' });
+      });
+
+      budgetInput.addEventListener('input', renderTable);
+      usageInput.addEventListener('input', renderTable);
+
+      // Copy promo code
+      document.querySelectorAll('.copy-code-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const code = btn.getAttribute('data-copy');
+          if (!code) return;
+          try {
+            await navigator.clipboard.writeText(code);
+            btn.textContent = '已复制';
+            setTimeout(() => (btn.textContent = '复制'), 1500);
+          } catch {}
+        });
+      });
+
+      // Multi-brand compare redirect
+      document.addEventListener('change', (e) => {
+        if (!e.target.classList?.contains('brand-compare-check')) return;
+        const checked = [...document.querySelectorAll('.brand-compare-check:checked')].map((el) => el.value);
+        if (compareBtn) {
+          compareBtn.style.display = checked.length >= 2 ? 'inline-flex' : 'none';
+          compareBtn.textContent = `对比已选 ${checked.length} 家品牌 →`;
+          compareBtn.onclick = () => {
+            window.location.href = `/tools/?compare=${checked.slice(0, 4).join(',')}#brand-compare`;
+          };
+        }
+      });
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+  .hero-terrain-wrap {
+    position: relative;
+    background: var(--paper-warm);
+    overflow: hidden;
+    padding: 52px 0 64px;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+
+  .hero-mobile-bg {
+    display: none;
+  }
+
+  .hero-desktop-contours {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 68%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .route-flow {
+    animation: routeDash 14s linear infinite;
+  }
+
+  .route-node {
+    animation: nodePulse 4s ease-in-out infinite;
+    transform-origin: center;
+  }
+
+  @keyframes routeDash {
+    to {
+      stroke-dashoffset: -140;
+    }
+  }
+
+  @keyframes nodePulse {
+    0%, 100% {
+      opacity: 0.75;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  .hero-content-grid {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 1.08fr 0.92fr;
+    gap: 44px;
+    align-items: center;
+  }
+
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--green-deep);
+    margin-bottom: 16px;
+  }
+
+  .eyebrow-bar {
+    width: 30px;
+    height: 2.5px;
+    background: var(--orange-vibrant);
+  }
+
+  .hero-h1 {
+    margin: 0 0 18px;
+    font-size: clamp(1.62rem, 3.8vw, 3.35rem);
+    line-height: 1.18;
+    font-weight: 900;
+    color: var(--green-deep);
+    letter-spacing: -0.025em;
+  }
+
+  .h1-line {
+    display: block;
+  }
+
+  .hero-dot {
+    color: var(--orange-vibrant);
+  }
+
+  .hero-lead {
+    margin: 0 0 26px;
+    font-size: 1.06rem;
+    color: var(--ink-body);
+    max-width: 520px;
+  }
+
+  .hero-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .hero-sec-btn {
+    background: #ffffff;
+  }
+
+  .hero-stats-inline {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.9rem;
+    color: var(--ink-body);
+  }
+
+  .stat-unit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stat-unit strong {
+    color: var(--green-deep);
+  }
+
+  .stat-vbar {
+    width: 1px;
+    height: 14px;
+    background: var(--border-hairline);
+  }
+
+  /* Filter Panel */
+  .filter-panel {
+    background: linear-gradient(165deg, #074636 0%, #053327 100%);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: var(--radius-lg);
+    padding: 26px;
+    box-shadow: var(--shadow-panel);
+  }
+
+  .filter-panel-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+
+  .filter-panel-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+
+  .reset-filter-btn {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: #d6e6df;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    min-height: 34px;
+  }
+
+  .reset-filter-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+  }
+
+  .filter-inputs-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .filter-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #cde2d9;
+  }
+
+  .filter-input-box {
+    display: flex;
+    align-items: center;
+    background: #ffffff;
+    border-radius: var(--radius-sm);
+    padding: 0 12px;
+    height: 54px;
+    border: 2px solid transparent;
+  }
+
+  .filter-input-box:focus-within {
+    border-color: var(--orange-vibrant);
+  }
+
+  .filter-input-box input {
+    width: 100%;
+    border: none;
+    outline: none;
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: var(--ink-title);
+    background: transparent;
+    min-width: 0;
+  }
+
+  .unit-prefix,
+  .unit-suffix {
+    font-weight: 700;
+    color: var(--ink-muted);
+    font-size: 0.92rem;
+  }
+
+  .unit-prefix { margin-right: 6px; }
+  .unit-suffix { margin-left: 6px; }
+
+  .cycle-switch {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: var(--radius-sm);
+    padding: 4px;
+    gap: 4px;
+    margin-bottom: 14px;
+  }
+
+  .cycle-btn {
+    min-height: 42px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #d6e4dd;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .cycle-btn.is-active {
+    background: #ffffff;
+    color: var(--green-deep);
+    font-weight: 800;
+  }
+
+  .filter-status-bar {
+    font-size: 0.86rem;
+    color: #cde2d9;
+    margin-bottom: 14px;
+  }
+
+  .filter-status-bar strong {
+    color: #ff9c5c;
+  }
+
+  .filter-submit-btn {
+    width: 100%;
+    min-height: 50px;
+    font-size: 1.02rem;
+  }
+
+  /* Sections */
+  .section-gap {
+    padding-top: 64px;
+  }
+
+  .db-table-card {
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    background: var(--bg-white);
+    overflow: hidden;
+    box-shadow: var(--shadow-soft);
+  }
+
+  .db-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .db-table th {
+    background: var(--paper-warm);
+    text-align: left;
+    padding: 14px 16px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+    border-bottom: 1px solid var(--border-hairline);
+    white-space: nowrap;
+  }
+
+  .db-table td {
+    padding: 16px;
+    border-bottom: 1px solid var(--border-hairline);
+    vertical-align: middle;
+    min-height: 70px;
+  }
+
+  .db-table tbody tr:hover {
+    background: #fafcf9;
+  }
+
+  .brand-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-name-txt {
+    display: block;
+    color: var(--ink-title);
+  }
+
+  .brand-rank-sub {
+    display: block;
+    font-size: 0.76rem;
+    color: var(--ink-muted);
+  }
+
+  .price-strong {
+    font-weight: 800;
+    color: var(--green-deep);
+    font-size: 1.04rem;
+  }
+
+  .rem-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .progress-track {
+    width: 96px;
+    height: 7px;
+    background: var(--bar-track);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--bar-green);
+    border-radius: 999px;
+  }
+
+  .col-right {
+    text-align: right;
+  }
+
+  .row-btns {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .mini-official-btn {
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: var(--green-deep);
+    color: #ffffff;
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  .mini-official-btn:hover {
+    background: var(--orange-vibrant);
+  }
+
+  /* Flagship Top 1 */
+  .flagship-banner {
+    background: linear-gradient(135deg, #063f30 0%, #092c22 100%);
+    color: #ffffff;
+    border-radius: var(--radius-lg);
+    padding: 32px;
+    display: grid;
+    grid-template-columns: 1.45fr 0.55fr;
+    gap: 28px;
+    align-items: center;
+  }
+
+  .flagship-eyebrow {
+    display: inline-block;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #ff9c5c;
+    margin-bottom: 10px;
+  }
+
+  .flagship-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .flagship-title-row h2 {
+    margin: 0;
+    font-size: clamp(1.35rem, 2.4vw, 1.8rem);
+  }
+
+  .flagship-desc {
+    margin: 0 0 18px;
+    color: #d3e4dc;
+  }
+
+  .flagship-specs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    padding: 14px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-sm);
+    margin-bottom: 12px;
+  }
+
+  .flagship-specs span {
+    display: block;
+    font-size: 0.78rem;
+    color: #b7cfc4;
+  }
+
+  .flagship-specs strong {
+    font-size: 0.96rem;
+  }
+
+  .flagship-note {
+    margin: 0;
+    font-size: 0.82rem;
+    color: #b7cfc4;
+  }
+
+  .flagship-side {
+    display: grid;
+    gap: 10px;
+  }
+
+  .promo-copy-box {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+  }
+
+  .promo-copy-box span {
+    display: block;
+    font-size: 0.78rem;
+    color: #cde2d9;
+    margin-bottom: 6px;
+  }
+
+  .promo-code-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .promo-code-row code {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #ff9c5c;
+  }
+
+  .copy-code-btn {
+    background: #ffffff;
+    color: var(--green-deep);
+    border: none;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .flagship-ext {
+    background: transparent;
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.35);
+    width: 100%;
+  }
+
+  /* Top 6 Cards */
+  .top6-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+
+  .top6-card {
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    background: var(--bg-white);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .top6-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-soft);
+  }
+
+  .centers-grid-7 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+
+  .center-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px 18px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-hairline);
+    background: var(--paper-warm);
+    transition: border-color 0.18s ease, transform 0.18s ease;
+  }
+
+  .center-chip strong {
+    font-size: 0.98rem;
+    color: var(--green-deep);
+  }
+
+  .center-chip span {
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+  }
+
+  .center-chip.risk {
+    background: var(--apricot-bg);
+    border-color: var(--apricot-border);
+  }
+
+  .center-chip:hover {
+    border-color: var(--orange-vibrant);
+    transform: translateY(-2px);
+  }
+
+  @media (max-width: 960px) {
+    .centers-grid-7 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .centers-grid-7 {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .top6-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .top6-id {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .top6-id h3 {
+    margin: 0;
+    font-size: 1.12rem;
+  }
+
+  .top6-line {
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+  }
+
+  .top6-rank {
+    font-size: 0.76rem;
+    font-weight: 800;
+    background: var(--paper-warm);
+    color: var(--green-deep);
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+
+  .top6-desc {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--ink-body);
+    flex: 1;
+  }
+
+  .top6-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 10px;
+    background: var(--paper-warm);
+    border-radius: var(--radius-sm);
+    font-size: 0.82rem;
+  }
+
+  .top6-metrics span {
+    display: block;
+    color: var(--ink-muted);
+    font-size: 0.74rem;
+  }
+
+  .top6-limit {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+  }
+
+  .top6-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  /* Scenarios */
+  .scenario-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+
+  .scenario-card {
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 18px;
+    background: var(--paper-warm);
+    transition: border-color 0.15s ease;
+  }
+
+  .scenario-card:hover {
+    border-color: var(--green-deep);
+  }
+
+  .scenario-tag {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--orange-deep);
+  }
+
+  .scenario-card h3 {
+    margin: 6px 0;
+    font-size: 1.04rem;
+  }
+
+  .scenario-card p {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+  }
+
+  /* Split Tools + Clients */
+  .split-feature-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+
+  .mini-tools-grid,
+  .platforms-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .mini-tool-card,
+  .platform-card {
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    background: var(--bg-white);
+  }
+
+  .mini-tool-card:hover,
+  .platform-card:hover {
+    border-color: var(--green-deep);
+    background: var(--paper-warm);
+  }
+
+  .mini-tool-card h3,
+  .platform-card h3 {
+    margin: 0 0 6px;
+    font-size: 0.98rem;
+    color: var(--green-deep);
+  }
+
+  .mini-tool-card p,
+  .platform-card p {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+  }
+
+  .platform-os {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--orange-vibrant);
+    margin-bottom: 4px;
+  }
+
+  /* Magazine Grid */
+  .magazine-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .mag-lead-card {
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 26px;
+    background: var(--paper-warm);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .mag-tag {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--orange-deep);
+  }
+
+  .mag-lead-card h3 {
+    margin: 0;
+    font-size: 1.35rem;
+    color: var(--ink-title);
+  }
+
+  .mag-lead-card p {
+    margin: 0;
+    color: var(--ink-body);
+  }
+
+  .mag-side-list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .mag-side-item {
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: var(--bg-white);
+  }
+
+  .mag-side-item.risk-highlight {
+    background: var(--apricot-bg);
+    border-color: var(--apricot-border);
+  }
+
+  .mag-side-item span {
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+  }
+
+  /* FAQ */
+  .faq-list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .faq-item {
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-sm);
+    padding: 16px 18px;
+    background: var(--bg-white);
+  }
+
+  .faq-item summary {
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--ink-title);
+  }
+
+  .faq-item p {
+    margin: 12px 0 0;
+    color: var(--ink-body);
+    font-size: 0.94rem;
+  }
+
+  @media (max-width: 1020px) {
+    .hero-content-grid,
+    .flagship-banner,
+    .split-feature-grid,
+    .magazine-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .top6-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .scenario-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  /* 移动端表格转换为紧凑卡片列表，绝不横向撑破 */
+  @media (max-width: 767px) {
+    .hero-terrain-wrap {
+      padding: 36px 0 44px;
+    }
+
+    .hero-desktop-contours {
+      display: none;
+    }
+
+    .hero-mobile-bg {
+      display: block;
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .hero-mobile-bg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center bottom;
+      opacity: 0.5;
+    }
+
+    .hero-mobile-mask {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(250, 248, 243, 0.98) 0%, rgba(250, 248, 243, 0.92) 48%, rgba(250, 248, 243, 0.45) 100%);
+    }
+
+    .filter-inputs-grid,
+    .flagship-specs,
+    .top6-grid,
+    .scenario-grid,
+    .mini-tools-grid,
+    .platforms-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .db-table thead {
+      display: none;
+    }
+
+    .db-table,
+    .db-table tbody,
+    .db-table tr,
+    .db-table td {
+      display: block;
+      width: 100%;
+    }
+
+    .db-table tr {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .db-table td {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border: none;
+      min-height: auto;
+      text-align: right;
+    }
+
+    .db-table td::before {
+      content: attr(data-label);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-right: 12px;
+    }
+
+    .col-right {
+      text-align: left;
+    }
+  }
+</style>

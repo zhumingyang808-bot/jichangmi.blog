@@ -1,0 +1,48 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { BRANDS } from '../data/brands';
+---
+
+<BaseLayout title="关于机场迷 - 机场迷" description="了解机场迷 (jichangmi.blog) 的定位、实测资料来源与内容更新方式。">
+  <section class="sub-hero">
+    <div class="container">
+      <p class="breadcrumb"><a href="/">首页</a> / 关于我们</p>
+      <h1>关于机场迷 (jichangmi.blog)</h1>
+      <p class="lead">看懂机场，选得明白——专注按预算、每月流量和付款周期算清真实花费的中文机场数据账本。</p>
+    </div>
+  </section>
+
+  <section class="container sub-layout">
+    <div class="prose">
+      <h2>站点定位</h2>
+      <p>机场迷面向希望按明确预算与真实流量需求挑选跨境网络服务的中文用户，目前共收录 {BRANDS.length} 家机场品牌的套餐价格、付款周期、优惠码与线路特征。</p>
+      <h2>核心板块</h2>
+      <ul>
+        <li><strong>预算筛选与对比账本</strong>：将月付、年付和一次性不限时套餐严格分开呈现，避免跨周期混淆单价。</li>
+        <li><strong>六大本地计算工具</strong>：全部在浏览器本地完成运算，不上传个人输入数据。</li>
+        <li><strong>知识库与排障中心</strong>：覆盖协议差异、专线原理、四大平台客户端配置与常见报错定位。</li>
+      </ul>
+    </div>
+    <aside class="sub-aside">
+      <h3>站内信任文件</h3>
+      <ul>
+        <li><a href="/methodology/">编辑推荐与口径说明 →</a></li>
+        <li><a href="/corrections/">价格纠错与更新记录 →</a></li>
+        <li><a href="/privacy/">隐私与外链说明 →</a></li>
+        <li><a href="/sitemap/">HTML 网站地图 →</a></li>
+      </ul>
+    </aside>
+  </section>
+</BaseLayout>
+
+<style>
+  .sub-hero { background: var(--paper-warm); padding: 40px 0 34px; border-bottom: 1px solid var(--border-hairline); }
+  .breadcrumb { margin: 0 0 10px; font-size: 0.88rem; color: var(--ink-muted); }
+  .sub-hero h1 { margin: 0 0 10px; color: var(--green-deep); }
+  .lead { margin: 0; color: var(--ink-body); }
+  .sub-layout { padding-top: 40px; display: grid; grid-template-columns: 1fr 280px; gap: 36px; align-items: start; }
+  .sub-aside { border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: 20px; background: var(--paper-warm); }
+  .sub-aside h3 { margin: 0 0 12px; font-size: 1rem; color: var(--green-deep); }
+  .sub-aside ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 0.9rem; }
+  @media (max-width: 860px) { .sub-layout { grid-template-columns: 1fr; } }
+</style>

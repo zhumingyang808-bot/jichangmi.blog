@@ -1,0 +1,142 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+
+const allGuides = await getCollection('guides', ({ data }) => data.status !== 'draft');
+const categories = [
+  '选购指南',
+  '消费决策',
+  '客户端指南',
+  '网络知识',
+  '技术原理',
+  'AI与流媒体',
+  '场景指南',
+  '故障排查',
+  '风险避坑',
+] as const;
+
+const centers = [
+  { title: '客户端教程中心', desc: 'Windows / macOS / iOS / Android 选型与迁移', href: '/clients/' },
+  { title: '代理网络知识库', desc: '入口出口、IP 类型、运营商差异与消费算账', href: '/knowledge/' },
+  { title: 'AI 与流媒体专题', desc: 'ChatGPT / Claude / Gemini 与 Netflix 4K 要求', href: '/ai-streaming/' },
+  { title: '故障排查中心', desc: '403 报错、全节点超时、宽带异常与断网恢复', href: '/troubleshooting/' },
+  { title: '风险避坑中心', desc: '停运前兆识别、多年付风险与订阅防泄露', href: '/risk/' },
+  { title: '六大实用工具箱', desc: '预算筛选、月均费用、流量估算与倍率计算', href: '/tools/' },
+];
+---
+
+<BaseLayout
+  title="使用指南与选购中心：机场选购、消费决策、客户端与排障全目录 - 机场迷"
+  description="机场迷全站内容指南总目录，涵盖 64 篇原创选购专题、套餐消费决策、多平台客户端教程、网络技术知识、AI 与流媒体、故障排查与风险避坑。"
+  activeNav="guides"
+>
+  <section class="page-hero">
+    <div class="container">
+      <p class="breadcrumb"><a href="/">首页</a> / 使用指南</p>
+      <h1>机场选购中心与全站指南目录</h1>
+      <p class="lead">
+        共收录 <strong>{allGuides.length}</strong> 篇独立指南与专题。从「先算清每月花费」的消费决策出发，覆盖客户端安装、网络底层原理、AI 与流媒体条件、常见故障定位与风险防范。
+      </p>
+      <div class="center-pills">
+        {centers.map((c) => (
+          <a href={c.href} class="center-pill">
+            <strong>{c.title} ↗</strong>
+            <span>{c.desc}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="container" style="padding-top: 32px;">
+    <div class="cat-jump-bar" aria-label="按分类跳转">
+      {categories.map((cat) => {
+        const count = allGuides.filter((g) => g.data.category === cat).length;
+        if (count === 0) return null;
+        return <a href={`#cat-${cat}`} class="jump-link">{cat} ({count})</a>;
+      })}
+    </div>
+  </section>
+
+  <section class="container" style="padding-top: 28px;">
+    {categories.map((cat) => {
+      const items = allGuides.filter((g) => g.data.category === cat);
+      if (items.length === 0) return null;
+      return (
+        <div class="cat-block" id={`cat-${cat}`}>
+          <h2 class="cat-title">{cat}（{items.length} 篇）</h2>
+          <div class="guides-grid">
+            {items.map((post) => (
+              <article class="guide-card">
+                <span class="guide-cat">{post.data.category}</span>
+                <h3><a href={`/guides/${post.id}/`}>{post.data.title}</a></h3>
+                <p>{post.data.description}</p>
+                <div class="guide-foot">
+                  <span>约 {post.data.readingMinutes} 分钟阅读</span>
+                  <a href={`/guides/${post.id}/`} class="text-link">阅读全文 ↗</a>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      );
+    })}
+  </section>
+</BaseLayout>
+
+<style>
+  .page-hero {
+    background: var(--paper-warm);
+    padding: 40px 0 36px;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+  .breadcrumb { margin: 0 0 10px; font-size: 0.88rem; color: var(--ink-muted); }
+  .page-hero h1 { margin: 0 0 12px; font-size: clamp(1.75rem, 3.2vw, 2.4rem); color: var(--green-deep); }
+  .lead { margin: 0 0 22px; max-width: 740px; color: var(--ink-body); line-height: 1.7; }
+  .center-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .center-pill {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    background: var(--white);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+  }
+  .center-pill:hover { border-color: var(--orange-vibrant); }
+  .center-pill strong { font-size: 0.95rem; color: var(--green-deep); }
+  .center-pill span { font-size: 0.82rem; color: var(--ink-muted); }
+  .cat-jump-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+  .jump-link {
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: var(--paper-warm);
+    border: 1px solid var(--border-hairline);
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--green-deep);
+  }
+  .jump-link:hover { border-color: var(--orange-vibrant); color: var(--orange-deep); }
+  .cat-block { margin-bottom: 44px; scroll-margin-top: 90px; }
+  .cat-title { margin: 0 0 18px; font-size: 1.3rem; color: var(--green-deep); border-left: 3px solid var(--orange-vibrant); padding-left: 12px; }
+  .guides-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .guide-card {
+    background: var(--white);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .guide-cat { font-size: 0.78rem; font-weight: 700; color: var(--green-emerald); }
+  .guide-card h3 { margin: 0; font-size: 1.04rem; line-height: 1.45; color: var(--green-deep); }
+  .guide-card p { margin: 0; font-size: 0.88rem; color: var(--ink-body); line-height: 1.6; flex: 1; }
+  .guide-foot { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--ink-muted); padding-top: 8px; border-top: 1px solid var(--border-hairline); }
+  @media (max-width: 960px) {
+    .center-pills, .guides-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .center-pills, .guides-grid { grid-template-columns: 1fr; }
+  }
+</style>

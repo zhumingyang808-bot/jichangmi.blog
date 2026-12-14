@@ -1,0 +1,454 @@
+---
+import '../styles/global.css';
+import { BRANDS } from '../data/brands';
+
+export interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  noindex?: boolean;
+  activeNav?: 'home' | 'tuijian' | 'reviews' | 'compare' | 'guides' | 'tools' | 'search';
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const {
+  title,
+  description,
+  canonicalPath = Astro.url.pathname,
+  noindex = false,
+  activeNav,
+  jsonLd,
+} = Astro.props;
+
+const siteUrl = 'https://jichangmi.blog';
+const canonicalUrl = new URL(canonicalPath, siteUrl).toString();
+const envIndexable = import.meta.env.PUBLIC_INDEXABLE === 'true';
+const shouldIndex = envIndexable && !noindex;
+const robotsContent = shouldIndex ? 'index, follow' : 'noindex, nofollow';
+
+const quickSearchData = [
+  ...BRANDS.map((b) => ({
+    title: `${b.name} 评测与套餐账本`,
+    url: `/brands/${b.id}/`,
+    cat: '品牌',
+  })),
+  { title: '2026 机场推荐排行榜（30 家）', url: '/tuijian/', cat: '推荐' },
+  { title: '月付 / 年付 / 一次性套餐对比', url: '/compare/', cat: '对比' },
+  { title: '预算筛选与每 GB 成本工具箱', url: '/tools/', cat: '工具' },
+  { title: '2026 机场选购指南：算清每月花费', url: '/guides/xuangou-zhinan/', cat: '指南' },
+  { title: 'Clash Verge Rev 安装与导入教程', url: '/guides/clash-verge-rev-guide/', cat: '客户端' },
+  { title: 'Shadowrocket 小火箭 iOS 教程', url: '/guides/shadowrocket-ios-guide/', cat: '客户端' },
+  { title: '订阅更新失败 403/超时排查', url: '/guides/dingyue-gengxin-shibai/', cat: '排障' },
+];
+
+const orgSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: '机场迷',
+  url: siteUrl,
+  logo: `${siteUrl}/images/logo.svg`,
+};
+
+const webSiteSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: '机场迷',
+  url: siteUrl,
+  inLanguage: 'zh-CN',
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: `${siteUrl}/search/?q={search_term_string}`,
+    'query-input': 'required name=search_term_string',
+  },
+};
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content={robotsContent} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="机场迷" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={`${siteUrl}/images/og-home.png`} />
+    <meta property="og:locale" content="zh_CN" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={`${siteUrl}/images/og-home.png`} />
+    <link rel="alternate" type="application/rss+xml" title="机场迷 RSS" href="/rss.xml" />
+    <script type="application/ld+json" set:html={JSON.stringify(orgSchema)} />
+    <script type="application/ld+json" set:html={JSON.stringify(webSiteSchema)} />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="/" class="site-brand" aria-label="机场迷首页">
+          <img src="/images/logo.svg" alt="机场迷" width="136" height="36" />
+        </a>
+
+        <nav class="desktop-nav" aria-label="主导航">
+          <div class="nav-item">
+            <a href="/" class={`nav-link ${activeNav === 'home' ? 'is-active' : ''}`} aria-current={activeNav === 'home' ? 'page' : undefined}>首页</a>
+          </div>
+
+          <div class="nav-item has-mega">
+            <a href="/tuijian/" class={`nav-link ${activeNav === 'tuijian' ? 'is-active' : ''}`} aria-expanded="false">
+              机场推荐 <span aria-hidden="true" style="font-size:0.75rem;">▾</span>
+            </a>
+            <div class="mega-menu" role="region" aria-label="机场推荐栏目">
+              <div>
+                <p class="mega-col-title">推荐专题</p>
+                <div class="mega-links">
+                  <a href="/tuijian/" class="mega-link"><strong>2026 机场排行榜</strong><span>30 家品牌编辑推荐总榜</span></a>
+                  <a href="/guides/xuangou-zhinan/" class="mega-link"><strong>2026 机场选购指南</strong><span>按预算与月流量算清花费</span></a>
+                  <a href="/guides/yuefu-vs-nianfu-vs-yicixing/" class="mega-link"><strong>月付 / 年付 / 不限时对比</strong><span>不同消费周期决策边界</span></a>
+                </div>
+              </div>
+              <div>
+                <p class="mega-col-title">重点直达</p>
+                <div class="mega-links">
+                  <a href="/brands/kuaili/" class="mega-link"><strong>快狸（TOP 1）</strong><span>IEPL/IPLC 专线 · 8 折码 kl888</span></a>
+                  <a href="/brands/jilianyun/" class="mega-link"><strong>极连云（TOP 2）</strong><span>¥18/100GB 月付 · 600GB 不限时</span></a>
+                  <a href="/brands/guangnianti/" class="mega-link"><strong>光年梯（TOP 3）</strong><span>¥89/年 轻享 · ¥18/110GB 月付</span></a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="nav-item has-mega">
+            <a href="/reviews/" class={`nav-link ${activeNav === 'reviews' ? 'is-active' : ''}`} aria-expanded="false">
+              品牌评测 <span aria-hidden="true" style="font-size:0.75rem;">▾</span>
+            </a>
+            <div class="mega-menu" role="region" aria-label="品牌评测栏目">
+              <div>
+                <p class="mega-col-title">品牌数据库</p>
+                <div class="mega-links">
+                  <a href="/reviews/" class="mega-link"><strong>全部 30 家品牌档案</strong><span>逐家核对套餐、优惠码与限制</span></a>
+                  <a href="/corrections/" class="mega-link"><strong>价格变化与修订记录</strong><span>套餐变动与合并去重日志</span></a>
+                </div>
+              </div>
+              <div>
+                <p class="mega-col-title">套餐横向对比</p>
+                <div class="mega-links">
+                  <a href="/compare/" class="mega-link"><strong>分周期价格对比表</strong><span>月付、年付、一次性独立对比</span></a>
+                  <a href="/tools/#brand-compare" class="mega-link"><strong>品牌自由对比工具</strong><span>自选 2–4 家品牌同屏对照</span></a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="nav-item">
+            <a href="/compare/" class={`nav-link ${activeNav === 'compare' ? 'is-active' : ''}`}>套餐对比</a>
+          </div>
+
+          <div class="nav-item has-mega">
+            <a href="/guides/" class={`nav-link ${activeNav === 'guides' ? 'is-active' : ''}`} aria-expanded="false">
+              使用指南 <span aria-hidden="true" style="font-size:0.75rem;">▾</span>
+            </a>
+            <div class="mega-menu" role="region" aria-label="使用指南栏目">
+              <div>
+                <p class="mega-col-title">教程与知识库</p>
+                <div class="mega-links">
+                  <a href="/clients/" class="mega-link"><strong>客户端教程中心</strong><span>Windows / macOS / iOS / Android</span></a>
+                  <a href="/knowledge/" class="mega-link"><strong>代理网络知识库</strong><span>入口出口、IP 类型与算账决策</span></a>
+                  <a href="/ai-streaming/" class="mega-link"><strong>AI 与流媒体专题</strong><span>ChatGPT / Claude / Netflix 4K</span></a>
+                </div>
+              </div>
+              <div>
+                <p class="mega-col-title">排障与避坑</p>
+                <div class="mega-links">
+                  <a href="/troubleshooting/" class="mega-link"><strong>故障排查中心</strong><span>403 / 超时 / 宽带异常定位</span></a>
+                  <a href="/risk/" class="mega-link"><strong>风险避坑中心</strong><span>停运前兆、多年付风险与防泄露</span></a>
+                  <a href="/guides/" class="mega-link"><strong>全部使用指南 →</strong><span>查看全站 9 大栏目完整文章</span></a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="nav-item">
+            <a href="/tools/" class={`nav-link ${activeNav === 'tools' ? 'is-active' : ''}`}>工具箱</a>
+          </div>
+        </nav>
+
+        <div class="header-actions">
+          <button type="button" class="search-trigger" id="open-search-modal" aria-label="打开站内搜索">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
+            </svg>
+            <span>搜索</span>
+            <span class="kbd-hint">Ctrl+K</span>
+          </button>
+          <button
+            type="button"
+            class="mobile-menu-btn"
+            id="mobile-menu-open"
+            aria-label="打开导航菜单"
+            aria-expanded="false"
+            aria-controls="mobile-drawer"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-label="站内快速搜索">
+      <div class="search-modal-box">
+        <div class="search-modal-head">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5C6E65" stroke-width="2">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
+          </svg>
+          <input type="text" id="quick-search-input" placeholder="搜索品牌（如快狸、极连云）、教程或工具…" autocomplete="off" />
+          <a href="/search/" class="btn-outline" style="min-height:36px; padding:0 12px; font-size:0.84rem;">全文搜索</a>
+          <button type="button" class="mobile-drawer-close" id="close-search-modal" aria-label="关闭搜索" style="width:36px; height:36px;">×</button>
+        </div>
+        <div class="search-modal-results" id="quick-search-results"></div>
+      </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobile-drawer" role="dialog" aria-modal="true" aria-label="移动端导航菜单">
+      <div class="mobile-drawer-panel">
+        <div class="mobile-drawer-header">
+          <img src="/images/logo.svg" alt="机场迷" width="118" height="31" />
+          <button type="button" class="mobile-drawer-close" id="mobile-menu-close" aria-label="关闭导航菜单">×</button>
+        </div>
+        <nav class="mobile-nav-list" aria-label="移动端主导航">
+          <a href="/" class={`mobile-nav-link ${activeNav === 'home' ? 'is-active' : ''}`}>首页</a>
+          <a href="/tuijian/" class={`mobile-nav-link ${activeNav === 'tuijian' ? 'is-active' : ''}`}>机场推荐排行榜</a>
+          <a href="/reviews/" class={`mobile-nav-link ${activeNav === 'reviews' ? 'is-active' : ''}`}>30 家品牌评测</a>
+          <a href="/compare/" class={`mobile-nav-link ${activeNav === 'compare' ? 'is-active' : ''}`}>套餐价格对比</a>
+          <a href="/guides/" class={`mobile-nav-link ${activeNav === 'guides' ? 'is-active' : ''}`}>使用指南与客户端</a>
+          <a href="/tools/" class={`mobile-nav-link ${activeNav === 'tools' ? 'is-active' : ''}`}>六大实用工具箱</a>
+          <a href="/search/" class={`mobile-nav-link ${activeNav === 'search' ? 'is-active' : ''}`}>全站搜索</a>
+        </nav>
+      </div>
+    </div>
+
+    <main id="main-content">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <svg class="footer-terrain-svg" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 190 L160 120 L310 158 L490 88 L680 144 L880 74 L1060 132 L1250 92 L1440 150 L1440 220 L0 220 Z" fill="#063F30" />
+        <path d="M0 205 L220 142 L420 176 L620 118 L830 164 L1040 108 L1280 152 L1440 124 L1440 220 L0 220 Z" fill="#16805C" opacity="0.45" />
+        <path d="M120 168 Q 360 122, 620 148 T 1120 118 T 1420 142" stroke="#FF6500" stroke-width="1.8" stroke-dasharray="6 6" fill="none" opacity="0.8" />
+        <circle cx="620" cy="148" r="3.5" fill="#FF6500" />
+        <circle cx="1120" cy="118" r="3.5" fill="#FF6500" />
+      </svg>
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <a href="/" class="site-brand">
+              <img src="/images/logo-dark.svg" alt="机场迷" width="136" height="36" />
+            </a>
+            <p class="footer-motto">看懂机场，选得明白</p>
+            <p class="footer-desc">
+              专注按预算、每月流量和付款周期算清真实花费的中文机场数据账本，提供 30 家品牌资料核对、分周期对比与客户端指南。
+            </p>
+          </div>
+
+          <div>
+            <h2 class="footer-title">推荐与对比</h2>
+            <ul class="footer-links">
+              <li><a href="/tuijian/">2026 机场推荐排行榜</a></li>
+              <li><a href="/reviews/">30 家品牌评测档案</a></li>
+              <li><a href="/compare/#monthly">月付套餐对比</a></li>
+              <li><a href="/compare/#annual">年付套餐对比</a></li>
+              <li><a href="/compare/#onetime">一次性不限时对比</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h2 class="footer-title">指南与服务</h2>
+            <ul class="footer-links">
+              <li><a href="/guides/">机场选购指南</a></li>
+              <li><a href="/clients/">客户端教程中心</a></li>
+              <li><a href="/knowledge/">网络知识库</a></li>
+              <li><a href="/ai-streaming/">AI 与流媒体专题</a></li>
+              <li><a href="/troubleshooting/">故障排查中心</a></li>
+              <li><a href="/risk/">风险避坑中心</a></li>
+              <li><a href="/tools/">六大实用工具</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span>© 2026 机场迷 (jichangmi.blog)</span>
+          <div class="footer-policy-links">
+            <a href="/about/">关于我们</a>
+            <a href="/methodology/">评测方法</a>
+            <a href="/privacy/">隐私与条款</a>
+            <a href="/corrections/">纠错与更新记录</a>
+            <a href="/sitemap-index.xml">Sitemap</a>
+            <a href="/rss.xml">RSS</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <button type="button" class="back-to-top" id="back-to-top-btn" aria-label="回到顶部">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <path d="M12 19V5M5 12l7-7 7 7" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
+
+    <script is:inline define:vars={{ quickSearchData }}>
+      (() => {
+        // Mega Menu desktop interactions
+        const megaParents = document.querySelectorAll('.nav-item.has-mega');
+        let closeTimer = null;
+
+        const closeAllMega = () => {
+          megaParents.forEach((p) => {
+            p.classList.remove('is-open');
+            p.querySelector('.nav-link')?.setAttribute('aria-expanded', 'false');
+          });
+        };
+
+        megaParents.forEach((item) => {
+          const trigger = item.querySelector('.nav-link');
+          item.addEventListener('mouseenter', () => {
+            if (closeTimer) clearTimeout(closeTimer);
+            closeAllMega();
+            item.classList.add('is-open');
+            trigger?.setAttribute('aria-expanded', 'true');
+          });
+          item.addEventListener('mouseleave', () => {
+            closeTimer = setTimeout(() => {
+              item.classList.remove('is-open');
+              trigger?.setAttribute('aria-expanded', 'false');
+            }, 140);
+          });
+          trigger?.addEventListener('focus', () => {
+            closeAllMega();
+            item.classList.add('is-open');
+            trigger.setAttribute('aria-expanded', 'true');
+          });
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!e.target.closest('.nav-item.has-mega')) closeAllMega();
+        });
+
+        // Quick Search Modal (Ctrl+K / Cmd+K)
+        const modal = document.getElementById('search-modal');
+        const openSearchBtn = document.getElementById('open-search-modal');
+        const closeSearchBtn = document.getElementById('close-search-modal');
+        const searchInput = document.getElementById('quick-search-input');
+        const resultsBox = document.getElementById('quick-search-results');
+
+        const renderResults = (query) => {
+          if (!resultsBox) return;
+          const q = query.trim().toLowerCase();
+          const list = q
+            ? quickSearchData.filter((i) => i.title.toLowerCase().includes(q) || i.cat.toLowerCase().includes(q))
+            : quickSearchData.slice(0, 8);
+
+          if (list.length === 0) {
+            resultsBox.innerHTML = `<div style="padding:20px; text-align:center; color:#5C6E65;">未找到匹配项，可点击右上角「全文搜索」检索正文内容。</div>`;
+            return;
+          }
+          resultsBox.innerHTML = list
+            .slice(0, 10)
+            .map(
+              (item) => `
+              <a href="${item.url}" class="search-result-item">
+                <strong>${item.title}</strong>
+                <span class="search-result-cat">${item.cat}</span>
+              </a>`
+            )
+            .join('');
+        };
+
+        const openSearch = () => {
+          if (!modal) return;
+          modal.classList.add('is-open');
+          renderResults('');
+          setTimeout(() => searchInput?.focus(), 20);
+        };
+
+        const closeSearch = () => {
+          modal?.classList.remove('is-open');
+        };
+
+        openSearchBtn?.addEventListener('click', openSearch);
+        closeSearchBtn?.addEventListener('click', closeSearch);
+        modal?.addEventListener('click', (e) => {
+          if (e.target === modal) closeSearch();
+        });
+        searchInput?.addEventListener('input', (e) => renderResults(e.target.value));
+
+        // Mobile Drawer
+        const openBtn = document.getElementById('mobile-menu-open');
+        const closeBtn = document.getElementById('mobile-menu-close');
+        const drawer = document.getElementById('mobile-drawer');
+        let scrollY = 0;
+
+        const openDrawer = () => {
+          if (!drawer || !openBtn || !closeBtn) return;
+          scrollY = window.scrollY;
+          drawer.classList.add('is-open');
+          openBtn.setAttribute('aria-expanded', 'true');
+          document.body.style.overflow = 'hidden';
+          closeBtn.focus();
+        };
+
+        const closeDrawer = () => {
+          if (!drawer || !openBtn) return;
+          drawer.classList.remove('is-open');
+          openBtn.setAttribute('aria-expanded', 'false');
+          document.body.style.overflow = '';
+          window.scrollTo(0, scrollY);
+          openBtn.focus();
+        };
+
+        openBtn?.addEventListener('click', openDrawer);
+        closeBtn?.addEventListener('click', closeDrawer);
+        drawer?.addEventListener('click', (e) => {
+          if (e.target === drawer) closeDrawer();
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            openSearch();
+          } else if (e.key === 'Escape') {
+            closeAllMega();
+            closeSearch();
+            if (drawer?.classList.contains('is-open')) closeDrawer();
+          }
+        });
+
+        const backTopBtn = document.getElementById('back-to-top-btn');
+        if (backTopBtn) {
+          window.addEventListener(
+            'scroll',
+            () => {
+              backTopBtn.classList.toggle('is-visible', window.scrollY > 420);
+            },
+            { passive: true }
+          );
+          backTopBtn.addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

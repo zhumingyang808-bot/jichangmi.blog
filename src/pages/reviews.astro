@@ -1,0 +1,141 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import BrandMark from '../components/BrandMark.astro';
+import { BRANDS } from '../data/brands';
+---
+
+<BaseLayout
+  title="品牌评测：30 家机场独立套餐账本与适用分析 - 机场迷"
+  description="覆盖 30 家机场的独立评测档案，逐家拆解入门套餐、优惠码、节点线路、适用人群与使用限制。"
+  activeNav="reviews"
+>
+  <section class="page-hero">
+    <div class="container">
+      <p class="breadcrumb"><a href="/">首页</a> / 品牌评测</p>
+      <h1>品牌评测档案（30 家）</h1>
+      <p class="lead">
+        每家机场均对应一篇独立档案页，列明真实价格、流量重置周期、优惠码核对情况与适合的使用场景。
+      </p>
+    </div>
+  </section>
+
+  <section class="container" style="padding-top: 40px;">
+    <div class="reviews-grid">
+      {BRANDS.map((brand) => {
+        const entry = brand.plans[0];
+        const price = entry.discountedPriceCny ?? entry.priceCny;
+        return (
+          <article class="review-card">
+            <div class="review-top">
+              <div class="review-title">
+                <BrandMark name={brand.name} color={brand.iconColor} size={26} />
+                <h2><a href={`/brands/${brand.id}/`}>{brand.name}</a></h2>
+              </div>
+              <span class="rank-tag">#{brand.rank}</span>
+            </div>
+            <p class="review-tagline">{brand.tagline}</p>
+            <div class="review-specs">
+              <span>起步：¥{price}/{entry.cycleLabel}</span>
+              <span>{entry.trafficGb ? `${entry.trafficGb} GB` : '见详情页'}</span>
+              {brand.promoCode && <span>码：{brand.promoCode}</span>}
+            </div>
+            <div class="review-foot">
+              <a href={`/brands/${brand.id}/`} class="text-link">阅读完整评测 ↗</a>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .page-hero {
+    background: var(--bg-cream);
+    padding: 40px 0 36px;
+    border-bottom: 1px solid var(--border-light);
+  }
+  .breadcrumb {
+    margin: 0 0 10px;
+    font-size: 0.88rem;
+    color: var(--ink-muted);
+  }
+  .page-hero h1 {
+    margin: 0 0 12px;
+    font-size: clamp(1.75rem, 3.2vw, 2.4rem);
+    color: var(--green-deep);
+  }
+  .lead {
+    margin: 0;
+    max-width: 700px;
+    color: var(--ink-secondary);
+  }
+  .reviews-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  .review-card {
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: var(--bg-white);
+  }
+  .review-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .review-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .review-title h2 {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+  .rank-tag {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--green-deep);
+    background: var(--bg-cream);
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+  .review-tagline {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--ink-secondary);
+    flex: 1;
+  }
+  .review-specs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+  }
+  .review-specs span {
+    background: var(--bg-cream);
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .review-foot {
+    padding-top: 8px;
+    border-top: 1px solid var(--border-light);
+  }
+  @media (max-width: 960px) {
+    .reviews-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (max-width: 600px) {
+    .reviews-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

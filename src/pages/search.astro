@@ -1,0 +1,67 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="站内搜索 - 机场迷"
+  description="搜索机场迷全站品牌评测、优惠码、套餐价格与客户端教程。"
+  activeNav="search"
+  noindex={true}
+>
+  <section class="page-hero">
+    <div class="container">
+      <p class="breadcrumb"><a href="/">首页</a> / 站内搜索</p>
+      <h1>站内搜索</h1>
+      <p class="lead">输入品牌名（如「快狸」「极连云」）、优惠码、客户端名称或报错关键词快速检索。</p>
+    </div>
+  </section>
+
+  <section class="container" style="padding-top: 36px; min-height: 360px;">
+    <link href="/pagefind/pagefind-ui.css" rel="stylesheet" />
+    <div id="search-box"></div>
+    <script is:inline src="/pagefind/pagefind-ui.js"></script>
+    <script is:inline>
+      window.addEventListener('DOMContentLoaded', () => {
+        if (typeof PagefindUI !== 'undefined') {
+          new PagefindUI({
+            element: '#search-box',
+            showSubResults: true,
+            translations: {
+              placeholder: '搜索机场品牌、套餐或教程…',
+              zero_results: '未找到与 [SEARCH_TERM] 相关的内容，可尝试更换关键词。',
+              clear_search: '清空',
+              load_more: '加载更多结果',
+            },
+          });
+        } else {
+          const box = document.getElementById('search-box');
+          if (box) {
+            box.innerHTML = '<p style="color:#68766f;">搜索索引尚未生成，请先执行构建并生成 Pagefind 索引后使用。</p>';
+          }
+        }
+      });
+    </script>
+  </section>
+</BaseLayout>
+
+<style>
+  .page-hero {
+    background: var(--bg-cream);
+    padding: 40px 0 36px;
+    border-bottom: 1px solid var(--border-light);
+  }
+  .breadcrumb {
+    margin: 0 0 10px;
+    font-size: 0.88rem;
+    color: var(--ink-muted);
+  }
+  .page-hero h1 {
+    margin: 0 0 12px;
+    font-size: 2rem;
+    color: var(--green-deep);
+  }
+  .lead {
+    margin: 0;
+    color: var(--ink-secondary);
+  }
+</style>

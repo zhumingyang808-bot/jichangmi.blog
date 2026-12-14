@@ -1,0 +1,43 @@
+slug,keyword,synonyms,intent,page_type,canonical_url,parent_topic,priority,status
+home,机场推荐,"机场推荐 2026,便宜机场,性价比机场",比较并按预算筛选机场,home,/,/,P0,planned
+tuijian,机场排行榜,"机场排名,稳定机场推荐,好用的机场",查看编辑推荐榜单,pillar,/tuijian/,/,P0,planned
+compare,机场套餐价格,"机场套餐对比,月付机场,年付机场,不限时机场",对比不同周期套餐价格与流量,tool,/compare/,/,P0,planned
+tools,每GB流量计算,"机场性价比计算器,套餐预算筛选",计算每GB成本与匹配预算,tool,/tools/,/,P1,planned
+xuangou-zhinan,机场选购指南,"新手怎么选机场,机场怎么买",学习按预算和流量挑选机场,guide,/guides/xuangou-zhinan/,/guides/,P0,planned
+yuefu-vs-nianfu-vs-yicixing,月付年付一次性机场区别,"不限时机场套餐,年付机场划算吗",比较三种付款周期的适用场景,guide,/guides/yuefu-vs-nianfu-vs-yicixing/,/guides/,P0,planned
+meigb-chengben-jisuan,机场每GB成本,"机场流量价格计算",评估套餐真实单价,guide,/guides/meigb-chengben-jisuan/,/guides/,P1,planned
+iepl-iplc-zhuanxian,专线机场,"IEPL专线,IPLC专线,中转机场",了解专线类型与晚高峰表现,guide,/guides/iepl-iplc-zhuanxian/,/guides/,P1,planned
+vless-vs-trojan-vs-ss,VLESS协议,"机场协议对比,Trojan协议",了解常见代理协议特点,guide,/guides/vless-vs-trojan-vs-ss/,/guides/,P1,planned
+duoshebei-zaixian-xianzhi,不限设备机场,"多设备同时在线机场",选择支持多终端的套餐,guide,/guides/duoshebei-zaixian-xianzhi/,/guides/,P1,planned
+liuliang-beilv-jiexi,机场节点倍率,"1倍倍率,高倍率节点",理解流量倍率扣费规则,guide,/guides/liuliang-beilv-jiexi/,/guides/,P1,planned
+clash-verge-rev-guide,Clash Verge Rev教程,"Windows机场客户端,Mac机场教程",在桌面端安装并导入订阅,client,/guides/clash-verge-rev-guide/,/guides/,P0,planned
+shadowrocket-ios-guide,Shadowrocket教程,"小火箭订阅导入,iOS机场客户端",在iPhone配置代理订阅,client,/guides/shadowrocket-ios-guide/,/guides/,P0,planned
+sing-box-mihomo-guide,sing-box教程,"Mihomo客户端,开源代理客户端",选择和配置现代代理内核,client,/guides/sing-box-mihomo-guide/,/guides/,P1,planned
+dingyue-gengxin-shibai,机场订阅更新失败,"订阅403,订阅超时",排查订阅无法拉取节点的问题,troubleshoot,/guides/dingyue-gengxin-shibai/,/guides/,P0,planned
+wangao-feng-kadu-paicha,机场晚高峰卡顿,"节点连接超时排查",排查晚高峰速度慢或断流,troubleshoot,/guides/wangao-feng-kadu-paicha/,/guides/,P1,planned
+liuxing-jiesuo-ai-gongju,流媒体AI解锁机场,"ChatGPT机场,Netflix解锁",了解流媒体与AI工具使用要点,guide,/guides/liuxing-jiesuo-ai-gongju/,/guides/,P1,planned
+jingtaizhujiang-ip-shiyong,美国静态住宅IP,"静态家宽机场,TikTok静态IP",区分静态住宅IP与普通节点,guide,/guides/jingtaizhujiang-ip-shiyong/,/guides/,P2,planned
+jichang-fengxian-shibie,机场防跑路,"机场稳定性判断,机场备份",评估服务商风险与做好备用,guide,/guides/jichang-fengxian-shibie/,/guides/,P1,planned
+xinshou-diyici-goumai,新手买机场注意什么,"首次购买机场清单",购买前核对关键规则与限制,guide,/guides/xinshou-diyici-goumai/,/guides/,P0,published
+clients-center,机场客户端下载,"Windows客户端,Mac客户端,iOS小火箭,Android客户端",按操作系统选择并配置客户端,center,/clients/,/guides/,P0,published
+knowledge-center,代理网络知识库,"机场原理,入口出口,IP类型,运营商差异",系统学习跨境网络原理与消费决策,center,/knowledge/,/guides/,P0,published
+ai-streaming-center,AI与流媒体网络,"ChatGPT网络条件,Claude环境,YouTube 4K流量",区分AI与流媒体的地区及带宽要求,center,/ai-streaming/,/guides/,P1,published
+troubleshooting-center,机场故障排查,"节点超时,宽带连不上,关闭断网",按报错症状快速定位代理故障,center,/troubleshooting/,/guides/,P0,published
+risk-center,机场风险避坑,"机场停运信号,多年套餐风险,订阅链接泄露",理性控制预付风险与保护账号安全,center,/risk/,/guides/,P1,published
+2026-jichang-paihangbang-jiage,2026机场排行榜价格对比,"热门机场价格,机场前十对比",按真实月付年付比较榜单价格,pillar,/guides/2026-jichang-paihangbang-jiage/,/guides/,P0,published
+tizi-tuijian-shebei-xuqiu,梯子推荐,"电脑梯子,手机梯子,不同需求选梯子",按终端设备与场景挑选服务,pillar,/guides/tizi-tuijian-shebei-xuqiu/,/guides/,P0,published
+yuefu-jichang-tuijian,月付机场推荐,"低门槛月付机场,月付梯子",降低首购试错成本的月付选购,pillar,/guides/yuefu-jichang-tuijian/,/guides/,P0,published
+nianfu-jichang-tuijian,年付机场推荐,"长期年付机场,年付折算",核对年付总额与真实月均成本,pillar,/guides/nianfu-jichang-tuijian/,/guides/,P1,published
+buxianshi-jichang-tuijian,不限时机场推荐,"一次性流量包机场",低频用户按量购买方案分析,pillar,/guides/buxianshi-jichang-tuijian/,/guides/,P1,published
+zhuanxian-jichang-xuangou,专线机场怎么选,"IPLC专线选购,IEPL专线对比",从预算角度选择中转与专线方案,pillar,/guides/zhuanxian-jichang-xuangou/,/guides/,P1,published
+beiyong-jichang-xuanze,备用机场推荐,"低频备用机场,主备组合",设计低成本主备容灾方案,pillar,/guides/beiyong-jichang-xuanze/,/guides/,P1,published
+100gb-liuliang-gouyong-ma,机场100GB够用吗,"每月100GB流量测算",按视频与办公习惯估算100GB够用程度,decision,/guides/100gb-liuliang-gouyong-ma/,/knowledge/,P1,published
+200gb-vs-500gb-qubie,200GB与500GB机场区别,"大流量套餐怎么选",对比中重度用户套餐档位,decision,/guides/200gb-vs-500gb-qubie/,/knowledge/,P1,published
+meiyue-10-20-30-xuanze,10元20元30元机场套餐区别,"机场预算档位对比",比较三大主流月付预算区间差异,decision,/guides/meiyue-10-20-30-xuanze/,/knowledge/,P1,published
+liuliang-tiqian-yongwan,机场流量用完了怎么办,"重置流量与升级套餐对比",计算提前耗尽流量的补救成本,decision,/guides/liuliang-tiqian-yongwan/,/knowledge/,P2,published
+tiqian-xufei-qingkong-ma,机场提前续费会清空流量吗,"续费叠加与覆盖规则",核对提前续费常见面板结算逻辑,decision,/guides/tiqian-xufei-qingkong-ma/,/knowledge/,P2,published
+chongzhi-vs-daoqi-qubie,流量重置日期与到期日期区别,"机场账单周期解释",避免误解每月30天刷新与到期日,decision,/guides/chongzhi-vs-daoqi-qubie/,/knowledge/,P2,published
+jichang-tingyun-xinhao,机场停止运营前兆,"机场风险信号识别",识别运营异常与消费止损步骤,risk,/guides/jichang-tingyun-xinhao/,/risk/,P1,published
+jinshen-goumai-duonian-taocan,为什么不建议买多年机场,"两年付三年付风险",算清超长预付的成本与风险敞口,risk,/guides/jinshen-goumai-duonian-taocan/,/risk/,P1,published
+dingyue-lianjie-xielou-baohu,机场订阅链接泄露怎么办,"重置订阅链接教程",紧急重置订阅凭证与账号加固,risk,/guides/dingyue-lianjie-xielou-baohu/,/risk/,P1,published
+qufen-weihu-guzhang-tingyun,如何区分维护故障与停运,"机场失联判断方法",四维度交叉核验当前故障性质,risk,/guides/qufen-weihu-guzhang-tingyun/,/risk/,P1,published

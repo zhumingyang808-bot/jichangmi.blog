@@ -1,0 +1,290 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+
+const allGuides = await getCollection('guides', ({ data }) => data.status !== 'draft');
+const netKnowledge = allGuides.filter((g) => g.data.category === '网络知识' || g.data.category === '技术原理');
+const decisionArticles = allGuides.filter((g) => g.data.category === '消费决策' || g.data.category === '选购指南');
+
+const faqItems = [
+  {
+    q: 'Mbps 和 MB/s 换算总是算错怎么办？',
+    a: '宽带与测速工具常使用 Mbps（兆比特每秒），而浏览器下载进度条显示 MB/s（兆字节每秒）。1 字节等于 8 比特，因此 100 Mbps 理论满速下载约等于 12.5 MB/s。可直接使用站内带宽换算工具计算。',
+  },
+  {
+    q: '入口服务器、中转专线和落地出口分别负责什么？',
+    a: '入口服务器负责接收您本地宽带的加密请求；中转或 IEPL/IPLC 专线负责跨境传输；落地服务器（如日本、新加坡、美国 IP）最终代表您访问目标网站并决定目标平台看到的地区归属。',
+  },
+  {
+    q: '为什么同一家机场，电信、联通和移动宽带的体验差异这么大？',
+    a: '三大运营商的国际出口路由、城域网 QoS 策略以及对不同入口机房（BGP、CN2、CMI）的互联质量不同，导致同一节点在不同运营商下的延迟和晚高峰丢包存在明显差异。',
+  },
+];
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqItems.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title="代理网络知识库：线路原理、IP类型、DNS与消费算账 - 机场迷"
+  description="专业杂志式三栏网络知识库，系统整理机场入口与出口架构、IPLC/IEPL专线、原生/住宅/机房IP区别、延迟与丢包、DNS解析及套餐消费决策。"
+  activeNav="guides"
+  jsonLd={faqJsonLd}
+>
+  <section class="kb-hero">
+    <div class="container">
+      <p class="breadcrumb"><a href="/">首页</a> / <a href="/guides/">使用指南</a> / 网络知识库</p>
+      <h1>代理网络与消费知识库</h1>
+      <p class="lead">
+        用普通读者能看懂的语言拆解跨境网络架构、运营商差异、IP 属性与套餐消费数学，帮您在买单前建立清晰的判断框架。
+      </p>
+      <div class="kb-stats">
+        <span>网络与技术原理：<strong>{netKnowledge.length}</strong> 篇</span>
+        <span>消费决策与选购：<strong>{decisionArticles.length}</strong> 篇</span>
+        <span>配套工具：<a href="/tools/"><strong>6 款计算器</strong> ↗</a></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="container kb-magazine-layout">
+    <!-- Left Sidebar: Category Index -->
+    <aside class="kb-left-nav" aria-label="知识库分类导航">
+      <div class="kb-sticky-box">
+        <p class="kb-side-title">知识板块导航</p>
+        <nav class="kb-anchor-list">
+          <a href="#architecture">架构示意图：入口 → 专线 → 出口</a>
+          <a href="#network-tech">一、网络基础与技术原理 ({netKnowledge.length})</a>
+          <a href="#consumption">二、套餐消费与预算决策 ({decisionArticles.length})</a>
+          <a href="#kb-faq">三、高频基础问答</a>
+        </nav>
+
+        <div class="kb-tool-callout">
+          <p class="kb-side-title" style="margin-bottom:8px;">配套计算工具</p>
+          <a href="/tools/">Mbps ↔ MB/s 换算 ↗</a>
+          <a href="/tools/">月流量消耗估算 ↗</a>
+          <a href="/tools/">节点倍率实际扣费 ↗</a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center Main Content -->
+    <div class="kb-main">
+      <div class="kb-diagram-card" id="architecture">
+        <div class="kb-diagram-head">
+          <span class="kb-badge">原理图解</span>
+          <h2>一条机场节点连接的三段式链路</h2>
+        </div>
+        <p class="kb-diagram-desc">理解「本地 → 国内入口 → 跨境传输（公网/专线）→ 海外落地出口 → 目标网站」，即可明白延迟、倍率与地区解锁分别受哪一段决定。</p>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 760 150" width="100%" role="img" aria-label="机场节点三段式架构示意图：本地设备经国内入口、跨境专线到达海外落地出口与目标网站">
+            <rect x="8" y="35" width="128" height="72" rx="10" fill="#FAF8F3" stroke="#063F30" stroke-width="1.8" />
+            <text x="72" y="66" text-anchor="middle" font-size="13" font-weight="700" fill="#063F30">1. 本地客户端</text>
+            <text x="72" y="86" text-anchor="middle" font-size="11" fill="#34463D">分流规则 / 加密</text>
+
+            <path d="M138 71 H180" stroke="#FF6500" stroke-width="2" stroke-dasharray="5 3" />
+            <polygon points="180,66 190,71 180,76" fill="#FF6500" />
+
+            <rect x="192" y="35" width="136" height="72" rx="10" fill="#FFFFFF" stroke="#16805C" stroke-width="1.8" />
+            <text x="260" y="66" text-anchor="middle" font-size="13" font-weight="700" fill="#063F30">2. 国内入口节点</text>
+            <text x="260" y="86" text-anchor="middle" font-size="11" fill="#34463D">决定三网接入质量</text>
+
+            <path d="M330 71 H376" stroke="#FF6500" stroke-width="2" />
+            <polygon points="376,66 386,71 376,76" fill="#FF6500" />
+
+            <rect x="388" y="28" width="154" height="86" rx="10" fill="#063F30" />
+            <text x="465" y="62" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">3. 跨境传输通道</text>
+            <text x="465" y="82" text-anchor="middle" font-size="11" fill="#E0ECE7">IPLC / IEPL 专线或中转</text>
+            <text x="465" y="99" text-anchor="middle" font-size="10.5" fill="#FF9E5E">影响晚高峰丢包与稳定性</text>
+
+            <path d="M544 71 H586" stroke="#FF6500" stroke-width="2" stroke-dasharray="5 3" />
+            <polygon points="586,66 596,71 586,76" fill="#FF6500" />
+
+            <rect x="598" y="35" width="152" height="72" rx="10" fill="#FFF6EE" stroke="#C94700" stroke-width="1.8" />
+            <text x="674" y="66" text-anchor="middle" font-size="13" font-weight="700" fill="#063F30">4. 海外落地出口</text>
+            <text x="674" y="86" text-anchor="middle" font-size="11" fill="#34463D">决定 IP 地区与 AI 解锁</text>
+          </svg>
+        </div>
+      </div>
+
+      <section id="network-tech" class="kb-block">
+        <div class="editorial-heading">
+          <div class="editorial-title-wrap">
+            <h2>一、网络基础与技术原理（{netKnowledge.length} 篇）</h2>
+            <p>涵盖入口与出口、地区距离、IP 类型、运营商差异、延迟/丢包/抖动、Mbps 换算与 DNS。</p>
+          </div>
+        </div>
+        <div class="kb-grid-2">
+          {netKnowledge.map((post) => (
+            <article class="kb-card">
+              <div class="kb-card-top">
+                <span class="kb-badge">{post.data.category}</span>
+                <span class="kb-time">约 {post.data.readingMinutes} 分钟</span>
+              </div>
+              <h3><a href={`/guides/${post.id}/`}>{post.data.title}</a></h3>
+              <p>{post.data.quickAnswer}</p>
+              <a href={`/guides/${post.id}/`} class="text-link">阅读全文 ↗</a>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section id="consumption" class="kb-block">
+        <div class="editorial-heading">
+          <div class="editorial-title-wrap">
+            <h2>二、套餐消费与预算决策（{decisionArticles.length} 篇）</h2>
+            <p>购买前算清 100GB/200GB/500GB 实际用量、10–30 元预算档位、重置规则与续费陷阱。</p>
+          </div>
+        </div>
+        <div class="kb-grid-2">
+          {decisionArticles.map((post) => (
+            <article class="kb-card compact">
+              <div class="kb-card-top">
+                <span class="kb-badge">{post.data.category}</span>
+                <span class="kb-time">约 {post.data.readingMinutes} 分钟</span>
+              </div>
+              <h3><a href={`/guides/${post.id}/`}>{post.data.title}</a></h3>
+              <p>{post.data.description}</p>
+              <a href={`/guides/${post.id}/`} class="text-link">查看详解 ↗</a>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section id="kb-faq" class="kb-block">
+        <div class="editorial-heading">
+          <div class="editorial-title-wrap">
+            <h2>三、高频基础问答</h2>
+          </div>
+        </div>
+        <div class="faq-list">
+          {faqItems.map((item) => (
+            <details class="faq-item">
+              <summary>{item.q}</summary>
+              <p>{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+    </div>
+
+    <!-- Right Sidebar: Related Centers -->
+    <aside class="kb-right-aside" aria-label="关联栏目推荐">
+      <div class="kb-sticky-box">
+        <p class="kb-side-title">延伸专题中心</p>
+        <div class="kb-related-cards">
+          <a href="/clients/" class="kb-rel-card">
+            <strong>客户端教程中心 ↗</strong>
+            <span>Windows / macOS / iOS / Android</span>
+          </a>
+          <a href="/ai-streaming/" class="kb-rel-card">
+            <strong>AI 与流媒体专题 ↗</strong>
+            <span>ChatGPT / Claude / 4K 带宽要求</span>
+          </a>
+          <a href="/troubleshooting/" class="kb-rel-card">
+            <strong>故障排查中心 ↗</strong>
+            <span>403 报错、全红超时与卡顿定位</span>
+          </a>
+          <a href="/risk/" class="kb-rel-card">
+            <strong>风险避坑中心 ↗</strong>
+            <span>多年付风险与订阅链接防泄露</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+  </section>
+</BaseLayout>
+
+<style>
+  .kb-hero { background: var(--paper-warm); padding: 42px 0 36px; border-bottom: 1px solid var(--border-hairline); }
+  .breadcrumb { margin: 0 0 10px; font-size: 0.88rem; color: var(--ink-muted); }
+  .kb-hero h1 { margin: 0 0 10px; font-size: clamp(1.75rem, 3.2vw, 2.35rem); color: var(--green-deep); }
+  .lead { margin: 0 0 16px; max-width: 720px; color: var(--ink-body); line-height: 1.7; }
+  .kb-stats { display: flex; flex-wrap: wrap; gap: 18px; font-size: 0.9rem; color: var(--ink-body); }
+  .kb-stats strong { color: var(--green-deep); }
+  .kb-magazine-layout {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr) 240px;
+    gap: 28px;
+    padding-top: 40px;
+    align-items: start;
+  }
+  .kb-sticky-box { position: sticky; top: 96px; display: grid; gap: 20px; }
+  .kb-side-title { margin: 0; font-size: 0.82rem; font-weight: 700; color: var(--ink-muted); letter-spacing: 0.04em; text-transform: uppercase; }
+  .kb-anchor-list { display: grid; gap: 8px; }
+  .kb-anchor-list a {
+    font-size: 0.88rem;
+    color: var(--ink-body);
+    padding: 7px 10px;
+    border-left: 2px solid var(--border-hairline);
+    border-radius: 0 6px 6px 0;
+  }
+  .kb-anchor-list a:hover { border-left-color: var(--orange-vibrant); background: var(--paper-warm); color: var(--green-deep); }
+  .kb-tool-callout {
+    background: var(--paper-warm);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    display: grid;
+    gap: 8px;
+  }
+  .kb-tool-callout a { font-size: 0.86rem; font-weight: 600; color: var(--green-deep); }
+  .kb-tool-callout a:hover { color: var(--orange-deep); }
+  .kb-diagram-card {
+    background: var(--white);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 22px;
+    margin-bottom: 40px;
+  }
+  .kb-diagram-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .kb-diagram-head h2 { margin: 0; font-size: 1.2rem; color: var(--green-deep); }
+  .kb-diagram-desc { margin: 0 0 14px; font-size: 0.9rem; color: var(--ink-body); }
+  .svg-wrap { overflow-x: auto; }
+  .kb-block { margin-bottom: 48px; }
+  .kb-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .kb-card {
+    background: var(--white);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .kb-card-top { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--ink-muted); }
+  .kb-badge { font-size: 0.78rem; font-weight: 700; color: var(--green-emerald); }
+  .kb-card h3 { margin: 0; font-size: 1.04rem; color: var(--green-deep); line-height: 1.45; }
+  .kb-card p { margin: 0; font-size: 0.88rem; color: var(--ink-body); line-height: 1.6; flex: 1; }
+  .kb-related-cards { display: grid; gap: 10px; }
+  .kb-rel-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    background: var(--white);
+    border: 1px solid var(--border-hairline);
+  }
+  .kb-rel-card strong { font-size: 0.92rem; color: var(--green-deep); }
+  .kb-rel-card span { font-size: 0.8rem; color: var(--ink-muted); }
+  .kb-rel-card:hover { border-color: var(--orange-vibrant); }
+  .faq-list { display: grid; gap: 10px; }
+  .faq-item { border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: 16px 20px; background: var(--white); }
+  .faq-item summary { font-weight: 600; color: var(--green-deep); cursor: pointer; }
+  .faq-item p { margin: 10px 0 0; font-size: 0.92rem; color: var(--ink-body); line-height: 1.7; }
+  @media (max-width: 1120px) {
+    .kb-magazine-layout { grid-template-columns: 1fr; }
+    .kb-left-nav, .kb-right-aside { position: static; }
+    .kb-sticky-box { position: static; }
+  }
+  @media (max-width: 720px) {
+    .kb-grid-2 { grid-template-columns: 1fr; }
+  }
+</style>

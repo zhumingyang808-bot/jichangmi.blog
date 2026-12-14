@@ -1,0 +1,229 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+
+const allGuides = await getCollection('guides', ({ data }) => data.status !== 'draft');
+const riskGuides = allGuides.filter((g) => g.data.category === '风险避坑');
+
+const checklist = [
+  {
+    title: '新品牌先从月付开始',
+    desc: '首次购买任何服务时，优先选择月付小额套餐验证晚高峰表现与客服响应，不建议直接下单多年付。',
+  },
+  {
+    title: '订阅链接视同账号密码',
+    desc: '切勿将完整订阅 URL 发到公开群聊或陌生在线转换页面；一旦疑泄露，立刻在后台重置订阅链接。',
+  },
+  {
+    title: '警惕远低于成本的永久套餐',
+    desc: '跨境专线与服务器存在刚性带宽成本，遇到「超低价不限流量永久会员」需保持理性。',
+  },
+  {
+    title: '关键工作准备低成本备用',
+    desc: '依赖网络开展日常工作或使用 AI 工具时，建议保留一套月付/不限时备用方案以防单点中断。',
+  },
+];
+
+const faqItems = [
+  {
+    q: '官网突然直连打不开，是不是就代表机场停止运营了？',
+    a: '不一定。机场主域名在内地网络环境下经常遇到 DNS 污染或临时屏蔽。应先通过代理访问、核对官方备用域名与通知频道，并结合工单响应及节点状态综合判断。',
+  },
+  {
+    q: '为什么机场迷不建议购买两年付、三年付或永久套餐？',
+    a: '服务方自身通常按月或按年采购上游机房与专线带宽，超长预付的月均折扣往往只比正常年付省几元，却将未来数年的线路变化与运营风险全部转移给了消费者。',
+  },
+  {
+    q: '发现本月流量突然异常暴增怎么办？',
+    a: '先检查是否使用了高倍率节点、开启了系统更新或云盘后台同步；若排除本地因素，应立即登录官网重置订阅链接并修改账号密码。',
+  },
+];
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqItems.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title="风险避坑中心：长期预付风险、停运前兆与订阅安全指南 - 机场迷"
+  description="客观梳理机场消费中的预付费风险控制、多年套餐算账、订阅链接泄露应急重置以及服务维护与停运的区分方法。"
+  activeNav="guides"
+  jsonLd={faqJsonLd}
+>
+  <section class="risk-hero">
+    <div class="container">
+      <p class="breadcrumb"><a href="/">首页</a> / <a href="/guides/">使用指南</a> / 风险避坑中心</p>
+      <div class="risk-hero-row">
+        <div>
+          <span class="risk-eyebrow">消费风控与安全常识</span>
+          <h1>机场消费风险与避坑中心</h1>
+          <p class="lead">
+            预付费网络服务的核心风险不在于单月十几二十元的试错成本，而在于信息不对称下的大额多年预付、订阅凭证泄露与单点依赖。本中心提供客观可操作的风险自查与止损方法。
+          </p>
+        </div>
+        <div class="risk-hero-badge" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="64" height="64" fill="none">
+            <path d="M32 8L56 50H8L32 8Z" stroke="#C94700" stroke-width="2.5" fill="#FFFFFF" stroke-linejoin="round" />
+            <path d="M32 24v13" stroke="#063F30" stroke-width="3" stroke-linecap="round" />
+            <circle cx="32" cy="43" r="2" fill="#FF6500" />
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container risk-section">
+    <div class="editorial-heading">
+      <div class="editorial-title-wrap">
+        <h2>四条理性消费核心准则</h2>
+        <p>在下单或续费前对照自查，可规避绝大多数常见的消费损失。</p>
+      </div>
+    </div>
+    <div class="checklist-grid">
+      {checklist.map((c, idx) => (
+        <div class="check-card">
+          <span class="check-num">0{idx + 1}</span>
+          <h3>{c.title}</h3>
+          <p>{c.desc}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="container risk-section">
+    <div class="editorial-heading">
+      <div class="editorial-title-wrap">
+        <h2>风险识别与安全专题文章（{riskGuides.length} 篇）</h2>
+        <p>涵盖停运信号识别、多年套餐成本分析、订阅链接防泄露与维护故障区分。</p>
+      </div>
+    </div>
+    <div class="risk-articles-grid">
+      {riskGuides.map((post) => (
+        <article class="risk-article-card">
+          <div class="card-meta">
+            <span class="risk-tag">{post.data.category}</span>
+            <span>约 {post.data.readingMinutes} 分钟阅读</span>
+          </div>
+          <h3><a href={`/guides/${post.id}/`}>{post.data.title}</a></h3>
+          <p>{post.data.quickAnswer}</p>
+          <a href={`/guides/${post.id}/`} class="text-link">阅读完整指南 ↗</a>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="container risk-section">
+    <div class="editorial-heading">
+      <div class="editorial-title-wrap">
+        <h2>相关工具与对照专题</h2>
+      </div>
+    </div>
+    <div class="related-links-row">
+      <a href="/tools/" class="rel-box">
+        <strong>套餐费用计算器 ↗</strong>
+        <span>对比月付、年付与多年付真实月均支出</span>
+      </a>
+      <a href="/guides/yuefu-jichang-tuijian/" class="rel-box">
+        <strong>月付机场推荐专题 ↗</strong>
+        <span>先用低门槛月付验证实际使用体验</span>
+      </a>
+      <a href="/guides/beiyong-jichang-xuanze/" class="rel-box">
+        <strong>备用机场选择指南 ↗</strong>
+        <span>建立「主力+备用」低成本容灾组合</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="container risk-section">
+    <div class="editorial-heading">
+      <div class="editorial-title-wrap">
+        <h2>常见避坑问答（FAQ）</h2>
+      </div>
+    </div>
+    <div class="faq-list">
+      {faqItems.map((item) => (
+        <details class="faq-item">
+          <summary>{item.q}</summary>
+          <p>{item.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .risk-hero {
+    background: #FFF6EE;
+    padding: 44px 0 38px;
+    border-bottom: 1px solid #F0D9C5;
+  }
+  .breadcrumb { margin: 0 0 10px; font-size: 0.88rem; color: var(--ink-muted); }
+  .risk-hero-row { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+  .risk-eyebrow {
+    display: inline-block;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #C94700;
+    margin-bottom: 8px;
+  }
+  .risk-hero h1 { margin: 0 0 12px; font-size: clamp(1.75rem, 3.2vw, 2.4rem); color: var(--green-deep); }
+  .lead { margin: 0; max-width: 720px; color: var(--ink-body); line-height: 1.75; }
+  .risk-hero-badge { flex-shrink: 0; }
+  .risk-section { padding-top: 48px; }
+  .checklist-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .check-card {
+    background: var(--white);
+    border: 1px solid var(--border-hairline);
+    border-top: 3px solid #FF6500;
+    border-radius: var(--radius-md);
+    padding: 20px;
+  }
+  .check-num { font-size: 0.82rem; font-weight: 700; color: #C94700; font-variant-numeric: tabular-nums; }
+  .check-card h3 { margin: 6px 0 8px; font-size: 1.05rem; color: var(--green-deep); }
+  .check-card p { margin: 0; font-size: 0.88rem; color: var(--ink-body); line-height: 1.65; }
+  .risk-articles-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .risk-article-card {
+    background: var(--white);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--ink-muted); }
+  .risk-tag { color: #C94700; font-weight: 700; }
+  .risk-article-card h3 { margin: 0; font-size: 1.12rem; color: var(--green-deep); line-height: 1.45; }
+  .risk-article-card p { margin: 0; font-size: 0.9rem; color: var(--ink-body); line-height: 1.65; flex: 1; }
+  .related-links-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .rel-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px;
+    border-radius: var(--radius-md);
+    background: var(--paper-warm);
+    border: 1px solid var(--border-hairline);
+  }
+  .rel-box strong { color: var(--green-deep); font-size: 1rem; }
+  .rel-box span { color: var(--ink-muted); font-size: 0.86rem; }
+  .rel-box:hover { border-color: var(--orange-vibrant); }
+  .faq-list { display: grid; gap: 10px; }
+  .faq-item { border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: 16px 20px; background: var(--white); }
+  .faq-item summary { font-weight: 600; color: var(--green-deep); cursor: pointer; }
+  .faq-item p { margin: 10px 0 0; font-size: 0.92rem; color: var(--ink-body); line-height: 1.7; }
+  @media (max-width: 960px) {
+    .checklist-grid { grid-template-columns: repeat(2, 1fr); }
+    .risk-articles-grid, .related-links-row { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .checklist-grid { grid-template-columns: 1fr; }
+    .risk-hero-badge { display: none; }
+  }
+</style>

@@ -1,0 +1,270 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+
+const allGuides = await getCollection('guides', ({ data }) => data.status !== 'draft');
+const clientGuides = allGuides.filter((g) => g.data.category === '客户端指南');
+
+const platforms = [
+  {
+    id: 'windows',
+    name: 'Windows 客户端',
+    badge: '桌面主力平台',
+    recommended: ['Clash Verge Rev (Mihomo 内核)', 'sing-box GUI / Nekoray'],
+    summary: '适合台式机与笔记本日常办公、开发终端代理与 TUN 全局虚拟网卡模式。',
+    tips: '从开源项目官方 GitHub Releases 下载安装包，开启 TUN 模式需管理员权限。',
+    href: '/guides/windows-kehuduan-xuanze/',
+    icon: 'monitor',
+  },
+  {
+    id: 'macos',
+    name: 'macOS 客户端',
+    badge: 'Apple Silicon / Intel',
+    recommended: ['Clash Verge Rev', 'Mihomo Party / sing-box'],
+    summary: '适配 macOS Sonoma / Sequoia 与 M 系列芯片，支持系统代理与网络扩展分流。',
+    tips: '首次安装需在「系统设置 → 隐私与安全性」确认授权或授予网络扩展权限。',
+    href: '/guides/macos-kehuduan-jianrong/',
+    icon: 'laptop',
+  },
+  {
+    id: 'iphone',
+    name: 'iPhone / iPad (iOS)',
+    badge: 'App Store 外区下载',
+    recommended: ['Shadowrocket（小火箭）', 'Stash / Quantumult X'],
+    summary: '依赖系统 NEVPNManager 扩展接管全局或规则分流，后台稳定低耗电。',
+    tips: '国区 App Store 未上架主流代理客户端，需使用非国区 Apple ID 在官方商店购买下载。',
+    href: '/guides/iphone-kehuduan-quanxian/',
+    icon: 'phone',
+  },
+  {
+    id: 'android',
+    name: 'Android 客户端',
+    badge: 'APK 官方仓库安装',
+    recommended: ['Clash Meta for Android (CMFA)', 'sing-box for Android / v2rayNG'],
+    summary: '通过系统 VPNService 接管全局或分应用代理，支持电池白名单常驻。',
+    tips: '建议在系统省电策略中将客户端设为「无限制」或「允许后台高耗电」，避免锁屏断连。',
+    href: '/guides/android-kehuduan-xuanze/',
+    icon: 'tablet',
+  },
+];
+
+const faqItems = [
+  {
+    q: '机场和客户端软件是什么关系？需要单独付费买客户端吗？',
+    a: '机场提供服务器节点与订阅链接，客户端则是本地连接工具。Windows、macOS 和 Android 的主流开源客户端（如 Clash Verge Rev、sing-box、CMFA、v2rayNG）均为免费开源；iOS 端的 Shadowrocket 等需在外区 App Store 一次性购买。',
+  },
+  {
+    q: '手机和电脑可以共用同一个机场账号的订阅链接吗？',
+    a: '绝大多数机场允许在多个自有设备同时导入同一条订阅链接，但需注意各品牌套餐的「同时在线设备数 / IP 数」限制，超过并发限制可能触发限速或踢下线。',
+  },
+  {
+    q: '更换新手机或重装电脑后，订阅与本地分流规则怎么迁移？',
+    a: '核心只需保留「机场官网登录账号」或重新复制订阅链接；若自己写过自定义规则，建议先导出 YAML/JSON 配置文件或使用 WebDAV 备份。详情可参考配置备份与迁移指南。',
+  },
+];
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqItems.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title="客户端教程中心：Windows、macOS、iPhone 与 Android 配置指南 - 机场迷"
+  description="汇总 Windows、macOS、iOS (Shadowrocket) 与 Android 主流代理客户端选择、内核差异（Mihomo / sing-box）、配置备份迁移及升级兼容排查教程。"
+  activeNav="guides"
+  jsonLd={faqJsonLd}
+>
+  <section class="cc-hero">
+    <div class="container">
+      <p class="breadcrumb"><a href="/">首页</a> / <a href="/guides/">使用指南</a> / 客户端中心</p>
+      <h1>多平台客户端教程中心</h1>
+      <p class="lead">
+        覆盖 Windows、macOS、iPhone 与 Android 四大系统。基于开源项目官方仓库与系统权限文档整理选型对比、导入步骤与配置迁移方案。
+      </p>
+      <div class="cc-quick-pills">
+        <a href="/guides/clash-verge-rev-guide/" class="pill-link">Clash Verge Rev 导入教程 ↗</a>
+        <a href="/guides/shadowrocket-ios-guide/" class="pill-link">Shadowrocket 小火箭入门 ↗</a>
+        <a href="/guides/sing-box-mihomo-guide/" class="pill-link">sing-box 与 Mihomo 内核区别 ↗</a>
+        <a href="/troubleshooting/" class="pill-link">连不上？前往故障排查 →</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="container cc-section">
+    <div class="editorial-heading">
+      <div class="editorial-title-wrap">
+        <h2>四大操作系统客户端选型矩阵</h2>
+        <p>按设备系统查看推荐软件、授权方式与系统级配置要点。</p>
+      </div>
+    </div>
+
+    <div class="platform-grid">
+      {platforms.map((p) => (
+        <article class="platform-card">
+          <div class="platform-top">
+            <div class="platform-icon" aria-hidden="true">
+              {p.icon === 'monitor' && (
+                <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+                  <rect x="4" y="6" width="28" height="19" rx="2.5" stroke="#063F30" stroke-width="2" fill="#FAF8F3" />
+                  <path d="M13 30h10M18 25v5" stroke="#FF6500" stroke-width="2" stroke-linecap="round" />
+                </svg>
+              )}
+              {p.icon === 'laptop' && (
+                <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+                  <rect x="6" y="7" width="24" height="16" rx="2" stroke="#063F30" stroke-width="2" fill="#FAF8F3" />
+                  <path d="M3 26h30l-2 3H5l-2-3Z" stroke="#FF6500" stroke-width="2" stroke-linejoin="round" fill="#FFF6EE" />
+                </svg>
+              )}
+              {p.icon === 'phone' && (
+                <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+                  <rect x="10" y="4" width="16" height="28" rx="3" stroke="#063F30" stroke-width="2" fill="#FAF8F3" />
+                  <circle cx="18" cy="28" r="1.5" fill="#FF6500" />
+                  <path d="M15 8h6" stroke="#16805C" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+              )}
+              {p.icon === 'tablet' && (
+                <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+                  <rect x="8" y="5" width="20" height="26" rx="3" stroke="#063F30" stroke-width="2" fill="#FAF8F3" />
+                  <path d="M13 12l5 3-5 3v-6Zm7 6h4" stroke="#FF6500" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              )}
+            </div>
+            <div>
+              <span class="platform-badge">{p.badge}</span>
+              <h3><a href={p.href}>{p.name}</a></h3>
+            </div>
+          </div>
+          <p class="platform-summary">{p.summary}</p>
+          <div class="platform-meta">
+            <strong>常见选择：</strong>
+            <span>{p.recommended.join(' / ')}</span>
+          </div>
+          <p class="platform-tip"><strong>提示：</strong>{p.tips}</p>
+          <a href={p.href} class="text-link">查看该平台完整选型指南 ↗</a>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="container cc-section">
+    <div class="editorial-heading">
+      <div class="editorial-title-wrap">
+        <h2>全部客户端教程与迁移指南（{clientGuides.length} 篇）</h2>
+        <p>从首次安装导入、多设备兼容到版本升级与配置备份。</p>
+      </div>
+    </div>
+    <div class="guide-cards-grid">
+      {clientGuides.map((post) => (
+        <article class="guide-card">
+          <div class="guide-card-top">
+            <span class="guide-cat">{post.data.category}</span>
+            <span class="guide-time">约 {post.data.readingMinutes} 分钟</span>
+          </div>
+          <h3><a href={`/guides/${post.id}/`}>{post.data.title}</a></h3>
+          <p>{post.data.quickAnswer}</p>
+          <a href={`/guides/${post.id}/`} class="text-link">阅读教程 ↗</a>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="container cc-section">
+    <div class="editorial-heading">
+      <div class="editorial-title-wrap">
+        <h2>客户端常见问题（FAQ）</h2>
+      </div>
+    </div>
+    <div class="faq-list">
+      {faqItems.map((item) => (
+        <details class="faq-item">
+          <summary>{item.q}</summary>
+          <p>{item.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .cc-hero {
+    background: var(--paper-warm);
+    padding: 44px 0 36px;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+  .breadcrumb { margin: 0 0 10px; font-size: 0.88rem; color: var(--ink-muted); }
+  .cc-hero h1 { margin: 0 0 12px; font-size: clamp(1.75rem, 3.2vw, 2.4rem); color: var(--green-deep); }
+  .lead { margin: 0 0 18px; max-width: 740px; color: var(--ink-body); line-height: 1.75; }
+  .cc-quick-pills { display: flex; flex-wrap: wrap; gap: 10px; }
+  .pill-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: var(--white);
+    border: 1px solid var(--border-hairline);
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--green-deep);
+  }
+  .pill-link:hover { border-color: var(--orange-vibrant); color: var(--orange-deep); }
+  .cc-section { padding-top: 48px; }
+  .platform-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .platform-card {
+    background: var(--white);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .platform-top { display: flex; align-items: center; gap: 14px; }
+  .platform-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    background: var(--paper-warm);
+    border: 1px solid var(--border-hairline);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .platform-badge { font-size: 0.78rem; font-weight: 600; color: var(--orange-deep); }
+  .platform-top h3 { margin: 2px 0 0; font-size: 1.15rem; color: var(--green-deep); }
+  .platform-summary { margin: 0; font-size: 0.94rem; color: var(--ink-body); line-height: 1.65; }
+  .platform-meta { font-size: 0.88rem; color: var(--ink-body); background: var(--paper-warm); padding: 10px 12px; border-radius: 8px; }
+  .platform-tip { margin: 0; font-size: 0.86rem; color: var(--ink-muted); line-height: 1.6; }
+  .guide-cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .guide-card {
+    background: var(--white);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .guide-card-top { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--ink-muted); }
+  .guide-cat { font-weight: 600; color: var(--green-emerald); }
+  .guide-card h3 { margin: 0; font-size: 1.05rem; line-height: 1.45; color: var(--green-deep); }
+  .guide-card p { margin: 0; font-size: 0.88rem; color: var(--ink-body); line-height: 1.6; flex: 1; }
+  .faq-list { display: grid; gap: 10px; }
+  .faq-item {
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 16px 20px;
+    background: var(--white);
+  }
+  .faq-item summary { font-weight: 600; color: var(--green-deep); cursor: pointer; }
+  .faq-item p { margin: 10px 0 0; font-size: 0.92rem; color: var(--ink-body); line-height: 1.7; }
+  @media (max-width: 900px) {
+    .platform-grid, .guide-cards-grid { grid-template-columns: 1fr; }
+  }
+</style>

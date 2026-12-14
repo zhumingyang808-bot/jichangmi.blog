@@ -1,0 +1,69 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { BRANDS } from '../data/brands';
+import { getCollection } from 'astro:content';
+
+const guides = await getCollection('guides', ({ data }) => data.status !== 'draft');
+---
+
+<BaseLayout
+  title="HTML 网站地图 - 机场迷"
+  description="机场迷全站页面目录索引，包括核心栏目、30 家品牌评测页面与使用指南文章。"
+>
+  <section class="container" style="padding-top: 40px;">
+    <div class="editorial-title-wrap" style="margin-bottom: 28px;">
+      <h1>机场迷 HTML 网站地图</h1>
+      <p>全站可索引核心页面与内容目录一览。</p>
+    </div>
+
+    <div class="sitemap-grid">
+      <div class="sitemap-col">
+        <h2>核心栏目与工具</h2>
+        <ul>
+          <li><a href="/">首页（山海地形志 · 套餐筛选器）</a></li>
+          <li><a href="/tuijian/">2026 机场推荐排行榜</a></li>
+          <li><a href="/reviews/">30 家品牌评测汇总</a></li>
+          <li><a href="/compare/">月付 / 年付 / 一次性套餐对比</a></li>
+          <li><a href="/tools/">六大实用工具箱</a></li>
+          <li><a href="/guides/">机场选购中心与指南总目录</a></li>
+          <li><a href="/clients/">客户端教程中心</a></li>
+          <li><a href="/knowledge/">代理网络知识库</a></li>
+          <li><a href="/ai-streaming/">AI 与流媒体专题中心</a></li>
+          <li><a href="/troubleshooting/">故障排查中心</a></li>
+          <li><a href="/risk/">风险避坑中心</a></li>
+          <li><a href="/about/">关于我们</a></li>
+          <li><a href="/methodology/">评测方法与口径说明</a></li>
+          <li><a href="/corrections/">价格纠错与更新记录</a></li>
+          <li><a href="/privacy/">隐私与条款说明</a></li>
+        </ul>
+      </div>
+
+      <div class="sitemap-col">
+        <h2>30 家品牌详情页</h2>
+        <ul>
+          {BRANDS.map((b) => (
+            <li><a href={`/brands/${b.id}/`}>#{b.rank} {b.name} 评测与套餐账本</a></li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="sitemap-col">
+        <h2>使用指南与专题 ({guides.length} 篇)</h2>
+        <ul>
+          {guides.map((g) => (
+            <li><a href={`/guides/${g.id}/`}>{g.data.title}</a></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .sitemap-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .sitemap-col { border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: 20px; background: var(--paper-warm); }
+  .sitemap-col h2 { margin: 0 0 14px; font-size: 1.15rem; color: var(--green-deep); }
+  .sitemap-col ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 0.9rem; }
+  .sitemap-col a:hover { color: var(--orange-vibrant); text-decoration: underline; }
+  @media (max-width: 900px) { .sitemap-grid { grid-template-columns: 1fr; } }
+</style>

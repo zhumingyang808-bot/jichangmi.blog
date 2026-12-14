@@ -1,0 +1,200 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import BrandMark from '../components/BrandMark.astro';
+import { getPlansByCycle } from '../data/brands';
+
+const monthlyPlans = getPlansByCycle('monthly').sort((a, b) => a.plan.priceCny - b.plan.priceCny);
+const annualPlans = getPlansByCycle('annual').sort((a, b) => a.plan.priceCny - b.plan.priceCny);
+const onetimePlans = getPlansByCycle('onetime').sort((a, b) => a.plan.priceCny - b.plan.priceCny);
+---
+
+<BaseLayout
+  title="机场套餐对比：月付、年付、一次性分周期价格账本 - 机场迷"
+  description="严格按月付、年付、一次性不限时三种付款周期分开对比机场套餐价格、每月流量与每 GB 成本，避免跨周期混排。"
+  activeNav="compare"
+>
+  <section class="page-hero">
+    <div class="container">
+      <p class="breadcrumb"><a href="/">首页</a> / 套餐对比</p>
+      <h1>机场套餐分周期对比账本</h1>
+      <p class="lead">
+        按月付、年付、一次性不限时三组独立呈现，不跨周期混排。年付同时列出实际年付金额与月均折算，一次性套餐单独标注总流量与每 GB 单价。
+      </p>
+    </div>
+  </section>
+
+  <section class="container section-block" id="monthly">
+    <h2>一、月付套餐对比（{monthlyPlans.length} 款）</h2>
+    <div class="table-scroll-wrap">
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>品牌</th>
+            <th>套餐名称</th>
+            <th>标价 / 折后参考</th>
+            <th>每月流量</th>
+            <th>每 GB 参考成本</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {monthlyPlans.map(({ brand, plan }) => {
+            const actual = plan.discountedPriceCny ?? plan.priceCny;
+            const perGb = plan.trafficGb ? `¥${(actual / plan.trafficGb).toFixed(3)}/GB` : '见详情';
+            return (
+              <tr>
+                <td>
+                  <a href={`/brands/${brand.id}/`} class="brand-inline">
+                    <BrandMark name={brand.name} color={brand.iconColor} size={22} />
+                    <strong>{brand.name}</strong>
+                  </a>
+                </td>
+                <td>{plan.name}</td>
+                <td>
+                  <strong>¥{actual}/月</strong>
+                  {plan.discountedPriceCny && <span class="orig-price">（原 ¥{plan.priceCny}）</span>}
+                </td>
+                <td>{plan.trafficGb ? `${plan.trafficGb} GB` : (plan.trafficNote ?? '见官网')}</td>
+                <td>{perGb}</td>
+                <td><a href={`/brands/${brand.id}/`} class="text-link">详情 ↗</a></td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="container section-block" id="annual">
+    <h2>二、年付套餐对比（{annualPlans.length} 款）</h2>
+    <div class="table-scroll-wrap">
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>品牌</th>
+            <th>套餐名称</th>
+            <th>年付实际总额</th>
+            <th>折合月均</th>
+            <th>每月流量</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {annualPlans.map(({ brand, plan }) => {
+            const actual = plan.discountedPriceCny ?? plan.priceCny;
+            const perMonth = (actual / 12).toFixed(2);
+            return (
+              <tr>
+                <td>
+                  <a href={`/brands/${brand.id}/`} class="brand-inline">
+                    <BrandMark name={brand.name} color={brand.iconColor} size={22} />
+                    <strong>{brand.name}</strong>
+                  </a>
+                </td>
+                <td>{plan.name}</td>
+                <td><strong>¥{actual}/年</strong></td>
+                <td>约 ¥{perMonth}/月</td>
+                <td>{plan.trafficGb ? `${plan.trafficGb} GB/月` : '见详情'}</td>
+                <td><a href={`/brands/${brand.id}/`} class="text-link">详情 ↗</a></td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="container section-block" id="onetime">
+    <h2>三、一次性不限时套餐对比（{onetimePlans.length} 款）</h2>
+    <div class="table-scroll-wrap">
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>品牌</th>
+            <th>套餐名称</th>
+            <th>一次性付款</th>
+            <th>总流量包</th>
+            <th>折合每 GB</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {onetimePlans.map(({ brand, plan }) => {
+            const actual = plan.discountedPriceCny ?? plan.priceCny;
+            const perGb = plan.trafficGb ? `¥${(actual / plan.trafficGb).toFixed(3)}/GB` : '见详情';
+            return (
+              <tr>
+                <td>
+                  <a href={`/brands/${brand.id}/`} class="brand-inline">
+                    <BrandMark name={brand.name} color={brand.iconColor} size={22} />
+                    <strong>{brand.name}</strong>
+                  </a>
+                </td>
+                <td>{plan.name}</td>
+                <td><strong>¥{actual}</strong></td>
+                <td>{plan.trafficGb ? `${plan.trafficGb} GB（不限时）` : (plan.trafficNote ?? '见官网')}</td>
+                <td>{perGb}</td>
+                <td><a href={`/brands/${brand.id}/`} class="text-link">详情 ↗</a></td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .page-hero {
+    background: var(--bg-cream);
+    padding: 40px 0 36px;
+    border-bottom: 1px solid var(--border-light);
+  }
+  .breadcrumb {
+    margin: 0 0 10px;
+    font-size: 0.88rem;
+    color: var(--ink-muted);
+  }
+  .page-hero h1 {
+    margin: 0 0 12px;
+    font-size: clamp(1.75rem, 3.2vw, 2.4rem);
+    color: var(--green-deep);
+  }
+  .lead {
+    margin: 0;
+    max-width: 720px;
+    color: var(--ink-secondary);
+  }
+  .section-block {
+    padding-top: 44px;
+  }
+  .section-block h2 {
+    margin: 0 0 18px;
+    font-size: 1.4rem;
+    color: var(--green-deep);
+  }
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 660px;
+  }
+  .compare-table th,
+  .compare-table td {
+    padding: 13px 12px;
+    border-bottom: 1px solid var(--border-light);
+    text-align: left;
+  }
+  .compare-table th {
+    font-size: 0.86rem;
+    color: var(--ink-muted);
+  }
+  .brand-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .orig-price {
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+  }
+</style>

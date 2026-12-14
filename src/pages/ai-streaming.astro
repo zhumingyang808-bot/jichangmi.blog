@@ -1,0 +1,191 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+
+const allGuides = await getCollection('guides', ({ data }) => data.status !== 'draft');
+const aiGuides = allGuides.filter(
+  (g) => g.data.category === 'AI与流媒体' || g.data.category === '场景指南'
+);
+
+const matrix = [
+  {
+    scene: 'ChatGPT / Claude / Gemini',
+    bandwidth: '1–5 Mbps 即可流畅对话',
+    region: '优先美国、日本、新加坡或欧洲支持区（避开香港）',
+    keyFactor: '出口 IP 干净度与地区政策支持，避免高频共享跳变',
+  },
+  {
+    scene: 'YouTube / Netflix 4K 流媒体',
+    bandwidth: '建议稳定 25–50 Mbps 以上',
+    region: '香港、台湾、日本、新加坡或美国主流节点',
+    keyFactor: '持续吞吐带宽、晚高峰无显著丢包与合理流量额度',
+  },
+  {
+    scene: 'Zoom / Teams / 远程视频会议',
+    bandwidth: '上下行均需稳定 5–10 Mbps',
+    region: '优先物理距离较近的日本、新加坡或专线节点',
+    keyFactor: '极低抖动（Jitter）与低丢包率，远比单纯极限带宽重要',
+  },
+];
+
+const faqItems = [
+  {
+    q: '为什么用香港节点经常无法打开 ChatGPT 或 Claude？',
+    a: '主流 AI 服务商依据出口 IP 归属地执行服务可用区规则，香港地区目前不在部分 AI 平台的直接支持名单内。切换到日本、新加坡、台湾或美国节点即可恢复正常识别。',
+  },
+  {
+    q: '看 4K 视频每小时大概消耗多少机场流量？',
+    a: '依据平台编码（AV1 / VP9 / H.264）和码率不同，YouTube 4K 60fps 每小时通常消耗 7GB–14GB 流量；若同时叠加 1.5x 或 2x 节点倍率，扣减额度会按倍率放大。可使用流量估算器提前测算。',
+  },
+  {
+    q: '本站是否保证某个机场一定长期解锁所有 AI 或流媒体？',
+    a: '不作绝对保证。流媒体与 AI 平台的出口 IP 策略动态变化，我们仅根据公开技术条件与服务说明提供地区和IP类型选购参考。',
+  },
+];
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqItems.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title="AI 与流媒体网络指南：ChatGPT、Claude、Netflix 与 4K 流量测算 - 机场迷"
+  description="对比 ChatGPT、Gemini、Claude 与 Netflix / YouTube 4K 流媒体对节点地区、IP 干净度、带宽与抖动的不同要求，提供流量消耗计算工具与专题指南。"
+  activeNav="guides"
+  jsonLd={faqJsonLd}
+>
+  <section class="ai-hero">
+    <div class="container">
+      <p class="breadcrumb"><a href="/">首页</a> / <a href="/guides/">使用指南</a> / AI 与流媒体</p>
+      <h1>AI 工具与流媒体网络环境指南</h1>
+      <p class="lead">
+        区分「账号与地区政策」「IP 干净度」与「带宽吞吐需求」：文字型 AI 工具极省流量但挑剔地区与 IP 质量，4K 流媒体则消耗大量流量且依赖晚高峰持续带宽。
+      </p>
+      <div class="ai-tools-bar">
+        <a href="/tools/" class="pill-btn">打开月流量估算器 ↗</a>
+        <a href="/tools/" class="pill-btn">带宽与下载速度换算 ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="container ai-section">
+    <div class="editorial-heading">
+      <div class="editorial-title-wrap">
+        <h2>三大场景网络需求对照矩阵</h2>
+        <p>不同应用对带宽、延迟、抖动与地区的要求截然不同。</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="ai-table">
+        <thead>
+          <tr>
+            <th>使用场景</th>
+            <th>带宽要求</th>
+            <th>推荐节点地区</th>
+            <th>最关键制约因素</th>
+          </tr>
+        </thead>
+        <tbody>
+          {matrix.map((row) => (
+            <tr>
+              <td><strong>{row.scene}</strong></td>
+              <td>{row.bandwidth}</td>
+              <td>{row.region}</td>
+              <td>{row.keyFactor}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="container ai-section">
+    <div class="editorial-heading">
+      <div class="editorial-title-wrap">
+        <h2>AI 与流媒体专题文章（{aiGuides.length} 篇）</h2>
+        <p>覆盖 ChatGPT/Gemini/Claude 使用条件、Netflix 带宽与 YouTube 4K 流量核算。</p>
+      </div>
+    </div>
+    <div class="ai-grid">
+      {aiGuides.map((post) => (
+        <article class="ai-card">
+          <div class="card-top">
+            <span class="ai-cat">{post.data.category}</span>
+            <span>约 {post.data.readingMinutes} 分钟</span>
+          </div>
+          <h3><a href={`/guides/${post.id}/`}>{post.data.title}</a></h3>
+          <p>{post.data.quickAnswer}</p>
+          <a href={`/guides/${post.id}/`} class="text-link">阅读全文 ↗</a>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="container ai-section">
+    <div class="editorial-heading">
+      <div class="editorial-title-wrap">
+        <h2>常见问题（FAQ）</h2>
+      </div>
+    </div>
+    <div class="faq-list">
+      {faqItems.map((item) => (
+        <details class="faq-item">
+          <summary>{item.q}</summary>
+          <p>{item.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .ai-hero {
+    background: var(--paper-warm);
+    padding: 44px 0 38px;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+  .breadcrumb { margin: 0 0 10px; font-size: 0.88rem; color: var(--ink-muted); }
+  .ai-hero h1 { margin: 0 0 12px; font-size: clamp(1.75rem, 3.2vw, 2.4rem); color: var(--green-deep); }
+  .lead { margin: 0 0 18px; max-width: 740px; color: var(--ink-body); line-height: 1.75; }
+  .ai-tools-bar { display: flex; flex-wrap: wrap; gap: 10px; }
+  .pill-btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: var(--white);
+    border: 1px solid var(--border-hairline);
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--green-deep);
+  }
+  .pill-btn:hover { border-color: var(--orange-vibrant); color: var(--orange-deep); }
+  .ai-section { padding-top: 48px; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border-hairline); border-radius: var(--radius-md); background: var(--white); }
+  .ai-table { width: 100%; border-collapse: collapse; min-width: 640px; }
+  .ai-table th, .ai-table td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--border-hairline); font-size: 0.9rem; }
+  .ai-table th { background: var(--paper-warm); color: var(--green-deep); font-weight: 700; }
+  .ai-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .ai-card {
+    background: var(--white);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card-top { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--ink-muted); }
+  .ai-cat { color: var(--green-emerald); font-weight: 700; }
+  .ai-card h3 { margin: 0; font-size: 1.05rem; color: var(--green-deep); line-height: 1.45; }
+  .ai-card p { margin: 0; font-size: 0.88rem; color: var(--ink-body); line-height: 1.65; flex: 1; }
+  .faq-list { display: grid; gap: 10px; }
+  .faq-item { border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: 16px 20px; background: var(--white); }
+  .faq-item summary { font-weight: 600; color: var(--green-deep); cursor: pointer; }
+  .faq-item p { margin: 10px 0 0; font-size: 0.92rem; color: var(--ink-body); line-height: 1.7; }
+  @media (max-width: 900px) { .ai-grid { grid-template-columns: 1fr; } }
+</style>
