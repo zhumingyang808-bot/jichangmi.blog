@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import BrandMark from '../components/BrandMark.astro';
+import AffiliateLink from '../components/AffiliateLink.astro';
 import { BRANDS } from '../data/brands';
 
 const itemListSchema = {
@@ -81,7 +82,7 @@ const itemListSchema = {
                 <td data-label="操作">
                   <div style="display:flex; gap:10px; flex-wrap:wrap;">
                     <a href={`/brands/${brand.id}/`} class="text-link">评测</a>
-                    <a href={brand.officialUrl} target="_blank" rel="noopener noreferrer sponsored">官网 ↗</a>
+                    <AffiliateLink href={brand.officialUrl}>官网 ↗</AffiliateLink>
                   </div>
                 </td>
               </tr>

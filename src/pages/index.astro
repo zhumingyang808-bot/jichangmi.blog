@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import BrandMark from '../components/BrandMark.astro';
+import AffiliateLink from '../components/AffiliateLink.astro';
 import { BRANDS } from '../data/brands';
 import { getCollection } from 'astro:content';
 
@@ -294,7 +295,7 @@ const faqSchema = {
               <td class="col-right" data-label="操作">
                 <div class="row-btns">
                   <a href={`/brands/${brand.id}/`} class="text-link">套餐详情</a>
-                  <a href={brand.officialUrl} target="_blank" rel="noopener noreferrer sponsored" class="mini-official-btn">官网 ↗</a>
+                  <AffiliateLink href={brand.officialUrl} class="mini-official-btn">官网 ↗</AffiliateLink>
                 </div>
               </td>
             </tr>
@@ -335,7 +336,7 @@ const faqSchema = {
           </div>
         </div>
         <a href={`/brands/${topOne.id}/`} class="btn-primary" style="width:100%;">查看 {topOne.name} 深度评测</a>
-        <a href={topOne.officialUrl} target="_blank" rel="noopener noreferrer sponsored" class="btn-outline flagship-ext">前往品牌官网 ↗</a>
+        <AffiliateLink href={topOne.officialUrl} class="btn-outline flagship-ext">前往品牌官网 ↗</AffiliateLink>
       </div>
     </div>
   </section>
@@ -375,7 +376,7 @@ const faqSchema = {
             <p class="top6-limit">注意：{brand.watchouts[0]}</p>
             <div class="top6-actions">
               <a href={`/brands/${brand.id}/`} class="btn-outline" style="flex:1;">查看评测</a>
-              <a href={brand.officialUrl} target="_blank" rel="noopener noreferrer sponsored" class="btn-primary" style="flex:1;">官网 ↗</a>
+              <AffiliateLink href={brand.officialUrl} class="btn-primary" style="flex:1;">官网 ↗</AffiliateLink>
             </div>
           </article>
         );
@@ -690,7 +691,7 @@ const faqSchema = {
                 <td class="col-right" data-label="操作">
                   <div class="row-btns">
                     <a href="/brands/${item.brandId}/" class="text-link">套餐详情</a>
-                    <a href="${item.officialUrl}" target="_blank" rel="noopener noreferrer sponsored" class="mini-official-btn">官网 ↗</a>
+                    <a href="${item.officialUrl}" target="_blank" rel="sponsored nofollow noopener noreferrer" class="mini-official-btn">官网 ↗</a>
                   </div>
                 </td>
               </tr>`;

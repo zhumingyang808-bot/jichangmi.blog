@@ -280,7 +280,7 @@ const brandOptions = BRANDS.map((b) => {
           { label: '包含流量', render: (b) => (b.trafficGb ? `${b.trafficGb} GB` : b.trafficNote || '见官网') },
           { label: '线路类型', render: (b) => b.lineType },
           { label: '优惠码', render: (b) => (b.promoCode !== '暂无' ? `<code>${b.promoCode}</code>` : '暂无') },
-          { label: '操作入口', render: (b) => `<a href="/brands/${b.id}/" class="text-link">详情</a> · <a href="${b.officialUrl}" target="_blank" rel="noopener noreferrer sponsored">官网 ↗</a>` },
+          { label: '操作入口', render: (b) => `<a href="/brands/${b.id}/" class="text-link">详情</a> · <a href="${b.officialUrl}" target="_blank" rel="sponsored nofollow noopener noreferrer">官网 ↗</a>` },
         ];
         cmpTable.innerHTML =
           '<tbody>' +
